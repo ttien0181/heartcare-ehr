@@ -1,4 +1,6 @@
 name: build
+# Heartcare EMR: build and test only. The site is deployed by Vercel from this repository (vercel.json),
+# not by GitHub Pages as in the upstream CDS Hooks Sandbox.
 on:
   push:
     branches: [ 'master' ]
@@ -6,8 +8,6 @@ on:
     branches: [ 'master' ]
 permissions:
   contents: read
-  pages: write
-  id-token: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -22,26 +22,3 @@ jobs:
           npm run lint
           npm run test
           npm run build
-      - uses: actions/upload-artifact@v7
-        with:
-          name: build-output
-          path: build/
-  deploy:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
-    needs: build
-    runs-on: ubuntu-latest
-    name: Deploy to GitHub Pages
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          name: build-output
-          path: build/
-      - name: Setup Pages
-        uses: actions/configure-pages@v6
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v5
-        with:
-          path: 'build'
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v5

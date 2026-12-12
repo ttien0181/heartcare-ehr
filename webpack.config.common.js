@@ -116,7 +116,10 @@ const config = {
       ],
     }),
     new webpack.DefinePlugin({
-      'runtime.FHIR_URL': JSON.stringify(process.env.FHIR_URL || 'https://api.hspconsortium.org/cdshooksdstu2/open')
+      'runtime.FHIR_URL': JSON.stringify(process.env.FHIR_URL || 'https://api.hspconsortium.org/cdshooksdstu2/open'),
+      // Heartcare EMR: kho dữ liệu and CDSS addresses (src/config/emr-config.js). Empty means the default there.
+      'process.env.EMR_FHIR_SERVER': JSON.stringify(process.env.EMR_FHIR_SERVER || ''),
+      'process.env.EMR_CDS_DISCOVERY_URL': JSON.stringify(process.env.EMR_CDS_DISCOVERY_URL || ''),
     }),
     new webpack.ProvidePlugin({
       process: 'process/browser.js',

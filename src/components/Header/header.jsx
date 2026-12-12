@@ -15,7 +15,6 @@ import {
   IconSettings, IconChevronDown, IconLeft, IconEdit,
 } from '../../utils/iconMapping';
 
-import DeprecationBanner from '../DeprecationBanner/deprecation-banner';
 import ConfigureServices from '../ConfigureServices/configure-services';
 import ServicesEntry from '../ServicesEntry/services-entry';
 import PatientEntry from '../PatientEntry/patient-entry';
@@ -287,7 +286,7 @@ export class Header extends Component {
             {/* Logo */}
             <Box sx={{ display: 'flex', alignItems: 'center', mr: 2 }}>
               <img src={cdsHooksLogo} alt="" height="30" width="30" />
-              <b className={styles['logo-title']}>CDS Hooks Sandbox</b>
+              <b className={styles['logo-title']}>Heartcare EMR</b>
             </Box>
 
             {/* Navigation tabs */}
@@ -326,7 +325,6 @@ export class Header extends Component {
           </Toolbar>
         </AppBar>
 
-        <DeprecationBanner />
 
         {gearMenu}
         {this.state.isAddServicesOpen ? (

@@ -2,12 +2,12 @@
   "keys": [
     {
       "kty": "EC",
-      "use": "sig",
+      "x": "rrUTKFCKn4xvSmahB8sdn0x1n2wEO2Wuv9lI2sxlEmLe3mmMLgHQV-mti2NV2icC",
+      "y": "ROfIFbZFjdB8J_S2p00L0JI5-vIlszHtYi6GwOxsfdOHqUPRCu6F6gzZJjzSpF4g",
       "crv": "P-384",
-      "kid": "44823f3d-0b01-4a6c-a80e-b9d3e8a7226f",
-      "x": "dw_JGR8nB2I6XveNxUOl2qk699ZPLM2nYI5STSdiEl9avAkrm3CkfYMbrrjr8laB",
-      "y": "Sm3mLE-n1zYNla_aiE3cb3nZsL51RbC7ysw3q8aJLxGm-hx79RPMYpITDjp7kgzy",
-      "alg": "ES384"
+      "use": "sig",
+      "alg": "ES384",
+      "kid": "16b1c5ab-77f7-4d94-8d81-a97eab64cbf1"
     }
   ]
 }

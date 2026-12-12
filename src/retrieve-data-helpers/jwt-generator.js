@@ -7,11 +7,20 @@ import privKey from '../../keys/ecprivkey.pem';
  *
  * Note: In production environments, the JWT should be signed on a secured server for best practice. The private key is exposed on the repository
  * as it is an open source client-side project and tool.
+ *
+ * Heartcare EMR: the issuer is the site the EMR is served from, and the public key is served by the same site at
+ * /.well-known/jwks.json (build/.well-known/jwks.json). The key pair is the EMR's own, not the public sandbox's.
  * @param {*} audience - URL endpoint acting as the audience
  */
+export const KEY_ID = '16b1c5ab-77f7-4d94-8d81-a97eab64cbf1';
+
+export function issuer() {
+  return window.location.origin;
+}
+
 function generateJWT(audience) {
   const jwtPayload = JSON.stringify({
-    iss: 'https://sandbox.cds-hooks.org',
+    iss: issuer(),
     aud: audience,
     exp: Math.round((Date.now() / 1000) + 300),
     iat: Math.round((Date.now() / 1000)),
@@ -21,8 +30,8 @@ function generateJWT(audience) {
   const jwtHeader = JSON.stringify({
     alg: 'ES384',
     typ: 'JWT',
-    kid: '44823f3d-0b01-4a6c-a80e-b9d3e8a7226f',
-    jku: 'https://sandbox.cds-hooks.org/.well-known/jwks.json',
+    kid: KEY_ID,
+    jku: `${issuer()}/.well-known/jwks.json`,
   });
 
   return JWT.jws.JWS.sign(null, jwtHeader, jwtPayload, privKey);

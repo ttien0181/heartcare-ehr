@@ -24,7 +24,7 @@ describe('CDS Services Reducer', () => {
     state = {
       configuredServices: {},
       configuredServiceUrls: [],
-      defaultUrl: 'https://sandbox-services.cds-hooks.org/cds-services',
+      defaultUrl: 'https://agent-cdss.onrender.com/cds-services',
       testServicesUrl: null,
     };
   });

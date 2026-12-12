@@ -1,3 +1,39 @@
+# Heartcare EMR
+
+This repository is the EMR of the Heartcare demo. It is a fork of the [CDS Hooks Sandbox](https://github.com/cds-hooks/sandbox)
+(Apache 2.0, see `LICENSE` and `NOTICE`), changed only where the demo needs it.
+
+The demo has three parts:
+
+| Part | What it is | Where |
+|---|---|---|
+| EMR | This app: patient chart, Rx View and cards | Vercel |
+| Kho dữ liệu | Read-only FHIR R4 server with synthetic heart failure patients | Render (`kho_du_lieu/` in ttien0181/agent_cdss) |
+| CDSS | Heartcare CDS Hooks service | Render (ttien0181/agent_cdss) |
+
+Changes from the upstream sandbox:
+
+- The default FHIR server is kho dữ liệu and the default CDS service is the Heartcare CDSS (`src/config/emr-config.js`).
+  Override them at build time with the environment variables `EMR_FHIR_SERVER` and `EMR_CDS_DISCOVERY_URL`.
+- The EMR signs its CDS Hooks JWTs with its own key pair (`keys/`). The issuer is the site the EMR is served from,
+  and its public key is served at `/.well-known/jwks.json` (`build/.well-known/jwks.json`). The CDSS must list that
+  issuer in its `trusted_issuers.yaml`. As in the upstream sandbox, the private key is in the repository: this is a
+  demo tool, not a production EMR.
+- The header says "Heartcare EMR" and the FHIR DSTU2 banner is gone. CI builds and tests only; Vercel deploys.
+
+## Deploy on Vercel
+
+Import this repository in Vercel. `vercel.json` sets the install command (`npm ci`), the build command
+(`npm run build`) and the output directory (`build`). Set `EMR_FHIR_SERVER` and `EMR_CDS_DISCOVERY_URL` in the
+project's environment variables if the defaults are not the right addresses, then redeploy.
+
+## Open a patient
+
+`https://<emr-domain>/?patientId=hf-02` opens a patient. `&hook=order-select&screen=rx-view` opens Rx View.
+The patient list is under the gear menu, Change Patient.
+
+---
+
 # CDS Hooks Sandbox
 
 The CDS Hooks Sandbox (coined here as "Sandbox") is a tool that allows users to simulate the workflow of the [CDS Hooks](http://cds-hooks.org/) standard. It acts as a sort of "mock"-EHR that can be used as a demonstration tool for showing how CDS Hooks would work with an EHR system, as well as a testing tool to try out different CDS Services to ensure compatibility with the spec. This application is built using React and Redux.

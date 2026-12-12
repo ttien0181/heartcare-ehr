@@ -21,7 +21,7 @@ describe('JWT Generator', () => {
   it('generates a JWT with the given audience', () => {
     const audience = 'http://example-services.com/cds-services/1';
     const expectedPayload = JSON.stringify({
-      iss: `https://sandbox.cds-hooks.org`,
+      iss: window.location.origin,
       aud: audience,
       exp: Math.round((Date.now() / 1000) + 300),
       iat: Math.round((Date.now() / 1000)),
@@ -31,8 +31,8 @@ describe('JWT Generator', () => {
     const expectedHeader = JSON.stringify({
       alg: 'ES384',
       typ: 'JWT',
-      kid: '44823f3d-0b01-4a6c-a80e-b9d3e8a7226f',
-      jku: 'https://sandbox.cds-hooks.org/.well-known/jwks.json'
+      kid: '16b1c5ab-77f7-4d94-8d81-a97eab64cbf1',
+      jku: `${window.location.origin}/.well-known/jwks.json`
     });
     expect(generateJWT(audience)).toEqual(signedJwtMock);
     expect(signMethodMock).toHaveBeenCalledWith(null, expectedHeader, expectedPayload, mockPrivateKey);

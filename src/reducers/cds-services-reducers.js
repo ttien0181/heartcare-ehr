@@ -1,6 +1,7 @@
 import isEqual from 'lodash/isEqual';
 import uniq from 'lodash/uniq';
 import * as types from '../actions/action-types';
+import { DEFAULT_CDS_DISCOVERY_URL } from '../config/emr-config';
 import store from '../store/store';
 
 /**
@@ -20,7 +21,7 @@ const getPersistedServices = () => {
 const initialState = {
   configuredServices: {},
   configuredServiceUrls: getPersistedServices(),
-  defaultUrl: 'https://sandbox-services.cds-hooks.org/cds-services',
+  defaultUrl: DEFAULT_CDS_DISCOVERY_URL,
   testServicesUrl: null,
 };
 

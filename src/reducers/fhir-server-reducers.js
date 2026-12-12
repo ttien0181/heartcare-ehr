@@ -1,10 +1,11 @@
+import { DEFAULT_FHIR_SERVER } from '../config/emr-config';
 import * as types from '../actions/action-types';
 
 const initialState = {
   testFhirServer: null,
   currentFhirServer: '',
   currentMetadata: null,
-  defaultFhirServer: 'https://launch.smarthealthit.org/v/r4/fhir',
+  defaultFhirServer: DEFAULT_FHIR_SERVER,
   fhirVersion: '4.0.1',
   isDefaultFhirServer: true,
   accessToken: null,
