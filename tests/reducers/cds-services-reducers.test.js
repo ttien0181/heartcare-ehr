@@ -24,7 +24,7 @@ describe('CDS Services Reducer', () => {
     state = {
       configuredServices: {},
       configuredServiceUrls: [],
-      defaultUrl: 'https://agent-cdss.onrender.com/cds-services',
+      defaultUrl: 'https://heartcare-cds.onrender.com/cds-services',
       testServicesUrl: null,
     };
   });

@@ -1,7 +1,7 @@
 import isEqual from 'lodash/isEqual';
 import uniq from 'lodash/uniq';
 import * as types from '../actions/action-types';
-import { DEFAULT_CDS_DISCOVERY_URL } from '../config/emr-config';
+import { DEFAULT_CDS_DISCOVERY_URL } from '../config/ehr-config';
 import store from '../store/store';
 
 /**

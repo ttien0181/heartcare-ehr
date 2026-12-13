@@ -1,4 +1,4 @@
-import { DEFAULT_FHIR_SERVER } from '../config/emr-config';
+import { DEFAULT_FHIR_SERVER } from '../config/ehr-config';
 import * as types from '../actions/action-types';
 
 const initialState = {

@@ -8,8 +8,8 @@ import privKey from '../../keys/ecprivkey.pem';
  * Note: In production environments, the JWT should be signed on a secured server for best practice. The private key is exposed on the repository
  * as it is an open source client-side project and tool.
  *
- * Heartcare EMR: the issuer is the site the EMR is served from, and the public key is served by the same site at
- * /.well-known/jwks.json (build/.well-known/jwks.json). The key pair is the EMR's own, not the public sandbox's.
+ * Heartcare EHR: the issuer is the site the EHR is served from, and the public key is served by the same site at
+ * /.well-known/jwks.json (build/.well-known/jwks.json). The key pair is the EHR's own, not the public sandbox's.
  * @param {*} audience - URL endpoint acting as the audience
  */
 export const KEY_ID = '16b1c5ab-77f7-4d94-8d81-a97eab64cbf1';

@@ -1,35 +1,38 @@
-# Heartcare EMR
+# Heartcare EHR
 
-This repository is the EMR of the Heartcare demo. It is a fork of the [CDS Hooks Sandbox](https://github.com/cds-hooks/sandbox)
-(Apache 2.0, see `LICENSE` and `NOTICE`), changed only where the demo needs it.
+This repository is the EHR of the Heartcare demo: the CDS Client, in CDS Hooks terms. It is a fork of the
+[CDS Hooks Sandbox](https://github.com/cds-hooks/sandbox) (Apache 2.0, see `LICENSE` and `NOTICE`), changed only where
+the demo needs it.
 
-The demo has three parts:
+The demo has three parts, named as in the CDS Hooks specification:
 
-| Part | What it is | Where |
+| Part | What it is | Address |
 |---|---|---|
-| EMR | This app: patient chart, Rx View and cards | Vercel |
-| Kho dữ liệu | Read-only FHIR R4 server with synthetic heart failure patients | Vercel (`kho_du_lieu/` in ttien0181/agent_cdss) |
-| CDSS | Heartcare CDS Hooks service | Render (ttien0181/agent_cdss) |
+| EHR (CDS Client) | This app: patient chart, Rx View and cards | https://heartcare-ehr.vercel.app (Vercel) |
+| FHIR Server | Read-only FHIR R4 server with synthetic heart failure patients | https://heartcare-fhir.vercel.app (Vercel, `fhir_server/` in [ttien0181/heartcare-cds](https://github.com/ttien0181/heartcare-cds)) |
+| CDS Service | Heartcare CDS Hooks service | https://heartcare-cds.onrender.com (Render, [ttien0181/heartcare-cds](https://github.com/ttien0181/heartcare-cds)) |
 
 Changes from the upstream sandbox:
 
-- The default FHIR server is kho dữ liệu and the default CDS service is the Heartcare CDSS (`src/config/emr-config.js`).
-  Override them at build time with the environment variables `EMR_FHIR_SERVER` and `EMR_CDS_DISCOVERY_URL`.
-- The EMR signs its CDS Hooks JWTs with its own key pair (`keys/`). The issuer is the site the EMR is served from,
-  and its public key is served at `/.well-known/jwks.json` (`build/.well-known/jwks.json`). The CDSS must list that
-  issuer in its `trusted_issuers.yaml`. As in the upstream sandbox, the private key is in the repository: this is a
-  demo tool, not a production EMR.
-- The header says "Heartcare EMR" and the FHIR DSTU2 banner is gone. CI builds and tests only; Vercel deploys.
+- The default FHIR server is the Heartcare FHIR Server and the default CDS service is the Heartcare CDS Service
+  (`src/config/ehr-config.js`). Override them at build time with the environment variables `EHR_FHIR_SERVER` and
+  `EHR_CDS_DISCOVERY_URL`.
+- The EHR signs its CDS Hooks JWTs with its own key pair (`keys/`). The issuer is the site the EHR is served from,
+  and its public key is served at `/.well-known/jwks.json` (`build/.well-known/jwks.json`). The CDS Service must list
+  that issuer in its `trusted_issuers.yaml`. As in the upstream sandbox, the private key is in the repository: this is
+  a demo tool, not a production EHR.
+- The header says "Heartcare EHR" and the FHIR DSTU2 banner is gone. CI builds and tests only; Vercel deploys.
 
 ## Deploy on Vercel
 
-Import this repository in Vercel. `vercel.json` sets the install command (`npm ci`), the build command
-(`npm run build`) and the output directory (`build`). Set `EMR_FHIR_SERVER` and `EMR_CDS_DISCOVERY_URL` in the
-project's environment variables if the defaults are not the right addresses, then redeploy.
+Import this repository in Vercel and name the project `heartcare-ehr`. `vercel.json` sets the install command
+(`npm ci`), the build command (`npm run build`) and the output directory (`build`). Set `EHR_FHIR_SERVER` and
+`EHR_CDS_DISCOVERY_URL` in the project's environment variables if the defaults are not the right addresses, then
+redeploy. If the project gets another domain, add it as an issuer in the CDS Service's `trusted_issuers.yaml`.
 
 ## Open a patient
 
-`https://<emr-domain>/?patientId=hf-02` opens a patient. `&hook=order-select&screen=rx-view` opens Rx View.
+`https://heartcare-ehr.vercel.app/?patientId=hf-02` opens a patient. `&hook=order-select&screen=rx-view` opens Rx View.
 The patient list is under the gear menu, Change Patient.
 
 ---

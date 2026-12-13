@@ -1,5 +1,5 @@
 name: build
-# Heartcare EMR: build and test only. The site is deployed by Vercel from this repository (vercel.json),
+# Heartcare EHR: build and test only. The site is deployed by Vercel from this repository (vercel.json),
 # not by GitHub Pages as in the upstream CDS Hooks Sandbox.
 on:
   push:

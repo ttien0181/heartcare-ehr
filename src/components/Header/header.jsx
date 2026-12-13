@@ -286,7 +286,7 @@ export class Header extends Component {
             {/* Logo */}
             <Box sx={{ display: 'flex', alignItems: 'center', mr: 2 }}>
               <img src={cdsHooksLogo} alt="" height="30" width="30" />
-              <b className={styles['logo-title']}>Heartcare EMR</b>
+              <b className={styles['logo-title']}>Heartcare EHR</b>
             </Box>
 
             {/* Navigation tabs */}
