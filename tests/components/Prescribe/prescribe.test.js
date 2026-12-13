@@ -161,4 +161,30 @@ describe('Prescribe component', () => {
     expect(handlers.orderSigned).toHaveBeenCalledWith([url]);
     expect(screen.getByText(/Order signed: Ibuprofen 400 MG Oral Tablet/)).toHaveTextContent('Bệnh nhân đã dùng ổn định');
   });
+
+  describe('layout', () => {
+    const realWidth = window.innerWidth;
+    const setWidth = (w) => { window.innerWidth = w; };
+    afterEach(() => setWidth(realWidth));
+    const cardsColumn = () => screen.getByRole('region', { name: 'Decision support' }).closest('.cds-column');
+
+    it('puts Decision support in a column at the right on a wide page', () => {
+      setWidth(1400);
+      renderPrescribe(baseState());
+      expect(cardsColumn()).not.toBeNull();
+      expect(cardsColumn()).not.toContainElement(screen.getByRole('button', { name: 'Check order' }));
+    });
+
+    it('keeps one column on a narrower page', () => {
+      setWidth(1000);
+      renderPrescribe(baseState());
+      expect(cardsColumn()).toBeNull();
+    });
+
+    it('keeps one column with the CDS Developer Panel open', () => {
+      setWidth(1400);
+      renderPrescribe(baseState(), { isContextVisible: true });
+      expect(cardsColumn()).toBeNull();
+    });
+  });
 });

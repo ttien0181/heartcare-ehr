@@ -39,6 +39,8 @@ Changes from the upstream sandbox:
   dismissed with a reason; info cards do not lock it. Changing the order after a check asks for a new check. If the
   CDS Service does not answer, the order can still be signed. Signing shows a confirmation that names the warnings
   dismissed and clears the form. The EHR no longer calls `order-select`.
+  As on Patient View, a window 1200 px or wider with the CDS Developer Panel closed has the order on the left and
+  Decision support on the right, in a column that stays on screen (`src/utils/two-columns.js`).
 - Following a suggestion or dismissing a card shows a notice at the bottom left that says what was done, with Undo,
   on both tabs (`src/components/FeedbackToast/`). The card stays in the list with its mark. The feedback goes to
   the CDS Service only when the notice ends after 10 seconds or is closed, or earlier when the next card is handled,

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import PropTypes from 'prop-types';
 import { connect } from 'react-redux';
 import cx from 'classnames';
@@ -7,6 +7,7 @@ import CardList from '../CardList/card-list';
 import PatientSummary from '../PatientSummary/patient-summary';
 import styles from './patient-view.css';
 import cdsExecution from '../../middleware/cds-execution';
+import { TWO_COLUMN_MIN_WIDTH, showsTwoColumns, useWindowWidth } from '../../utils/two-columns';
 
 const propTypes = {
   /**
@@ -22,18 +23,7 @@ cdsExecution.registerTriggerHandler('face-sheet/patient-view', {
   generateContext: () => ({ }), // no special context
 });
 
-// Heartcare EHR: from this window width, with the CDS Developer Panel closed, the cards sit in a column at the right
-export const TWO_COLUMN_MIN_WIDTH = 1200;
-
-const useWindowWidth = () => {
-  const [width, setWidth] = useState(window.innerWidth);
-  useEffect(() => {
-    const onResize = () => setWidth(window.innerWidth);
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, []);
-  return width;
-};
+export { TWO_COLUMN_MIN_WIDTH };
 
 /**
  * Left-hand side on the mock-EHR view that displays the cards and relevant UI for the patient-view hook.
@@ -44,7 +34,7 @@ const useWindowWidth = () => {
 export const PatientView = (props) => {
   const isHalfView = props.isContextVisible ? styles['half-view'] : '';
   const width = useWindowWidth();
-  const twoColumns = !props.isContextVisible && width >= TWO_COLUMN_MIN_WIDTH;
+  const twoColumns = showsTwoColumns(width, props.isContextVisible);
 
   const cards = (
     <section className={styles.cds} aria-label="Decision support">

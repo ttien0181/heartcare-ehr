@@ -103,3 +103,28 @@
 .stale {
     opacity: 0.6;
 }
+
+/* Heartcare EHR: on a wide page the order is at the left and its cards at the right, in a column that stays on
+   screen while the page scrolls (the header is fixed, 70px high) */
+.two-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 55fr) minmax(0, 45fr);
+    gap: 32px;
+    align-items: start;
+}
+
+.cds-column {
+    position: sticky;
+    top: 82px;
+    max-height: calc(100vh - 100px);
+    overflow-y: auto;
+}
+
+.two-columns .cards-title {
+    margin-top: 0;
+}
+
+/* Room at the end of the card column while the Undo notice covers the bottom of the window */
+:global(body.feedback-notice-open) .cds-column {
+    padding-bottom: 96px;
+}

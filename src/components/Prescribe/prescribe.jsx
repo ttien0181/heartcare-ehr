@@ -27,6 +27,7 @@ import PatientBanner from '../PatientBanner/patient-banner';
 import styles from './prescribe.css';
 import { createFhirResource } from '../../reducers/medication-reducers';
 import { getServicesByHook, getCardsFromServices } from '../../reducers/helpers/services-filter';
+import { showsTwoColumns } from '../../utils/two-columns';
 
 import {
   storeUserMedInput, storeUserChosenMedication,
@@ -259,6 +260,10 @@ export class Prescribe extends Component {
          * Confirmation shown after the last signed order
          */
       signedMessage: '',
+      /**
+         * Window width, to put the cards in a column at the right on a wide page
+         */
+      windowWidth: window.innerWidth,
     };
 
     this.changeMedicationInput = this.changeMedicationInput.bind(this);
@@ -401,7 +406,19 @@ export class Prescribe extends Component {
     this.props.orderSigned(review.urls);
   }
 
-  renderDecisionSupport() {
+  componentDidMount() {
+    window.addEventListener('resize', this.onResize);
+  }
+
+  componentWillUnmount() {
+    window.removeEventListener('resize', this.onResize);
+  }
+
+  onResize = () => {
+    this.setState({ windowWidth: window.innerWidth });
+  };
+
+  renderDecisionSupport(narrow) {
     const { review } = this.props;
     if (!review.checked) {
       return (
@@ -424,7 +441,7 @@ export class Prescribe extends Component {
       <div>
         {note && <div className={styles.note} role="status">{note}</div>}
         <div className={cx(review.stale && styles.stale)}>
-          <CardList takeSuggestion={this.props.takeSuggestion} orderEntry />
+          <CardList takeSuggestion={this.props.takeSuggestion} orderEntry narrow={narrow} />
         </div>
       </div>
     );
@@ -451,11 +468,10 @@ export class Prescribe extends Component {
     const medicationArray = this.props.medications;
     const { review } = this.props;
     const status = orderStatus(review);
-
-    return (
-      <div className={cx(styles.prescribe, isHalfView)}>
-        <h1 className={styles['view-title']}>Prescribe</h1>
-        <PatientBanner />
+    // Heartcare EHR: as on Patient View, a wide page has the order at the left and its cards at the right
+    const twoColumns = showsTwoColumns(this.state.windowWidth, this.props.isContextVisible);
+    const order = (
+      <>
         <form onSubmit={(e) => e.preventDefault()}>
           <FormControl fullWidth margin="normal" className={styles['condition-select']}>
             <FormLabel>Treating</FormLabel>
@@ -575,8 +591,30 @@ export class Prescribe extends Component {
             {this.state.signedMessage}
           </Alert>
         )}
+      </>
+    );
+    const decisionSupport = (
+      <section aria-label="Decision support">
         <h2 className={styles['cards-title']}>Decision support</h2>
-        {this.renderDecisionSupport()}
+        {this.renderDecisionSupport(twoColumns)}
+      </section>
+    );
+
+    return (
+      <div className={cx(styles.prescribe, isHalfView)}>
+        <h1 className={styles['view-title']}>Prescribe</h1>
+        <PatientBanner />
+        {twoColumns ? (
+          <div className={styles['two-columns']}>
+            <div>{order}</div>
+            <div className={styles['cds-column']}>{decisionSupport}</div>
+          </div>
+        ) : (
+          <>
+            {order}
+            {decisionSupport}
+          </>
+        )}
       </div>
     );
   }
