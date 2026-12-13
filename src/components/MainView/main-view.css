@@ -3,6 +3,8 @@
   width: 100%;
   display: flex;
   overflow: hidden;
+  /* Heartcare EHR: clip without making a scroll box, so the Patient View card column can stay on screen */
+  overflow: clip;
   position: relative;
   padding-top: 70px;
 }

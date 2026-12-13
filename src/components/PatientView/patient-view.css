@@ -28,6 +28,31 @@
   border-bottom: 2px solid #eee;
 }
 
+/* Heartcare EHR: chart summary at the left, cards at the right */
+.two-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 58fr) minmax(0, 42fr);
+  gap: 24px;
+  align-items: start;
+}
+
+/* The cards stay on screen while the chart scrolls (the header is fixed, 70px high) */
+.cds-column {
+  position: sticky;
+  top: 82px;
+  max-height: calc(100vh - 100px);
+  overflow-y: auto;
+}
+
+/* On one column the cards sit between the banner and the chart boxes */
+.cds {
+  margin: 0 0 20px;
+}
+
+.two-columns .cds {
+  margin: 0;
+}
+
 .cards-title {
   margin: 0 0 8px;
   font-size: 1.1em;

@@ -17,6 +17,8 @@ const propTypes = {
   accessToken: PropTypes.object,
   /** True when the CDS Developer Panel is open and the chart has half the page */
   isNarrow: PropTypes.bool,
+  /** Shown between the banner and the chart boxes (Patient View puts the cards there on a narrow page) */
+  between: PropTypes.node,
 };
 
 const SEARCHES = {
@@ -57,7 +59,7 @@ When.propTypes = { date: PropTypes.string };
  * can see the data the cards talk about. Read straight from the FHIR server in context; the CDS Service is not involved.
  */
 export const PatientSummary = ({
-  patient, fhirServer, accessToken, isNarrow,
+  patient, fhirServer, accessToken, isNarrow, between,
 }) => {
   const [data, setData] = useState(null);
   const [failed, setFailed] = useState(false);
@@ -111,6 +113,8 @@ export const PatientSummary = ({
           {description}
         </p>
       )}
+
+      {between}
 
       {failed && <p className={styles.muted}>Could not read the chart from the FHIR server.</p>}
       {!failed && !data && <p className={styles.muted}>Loading chart…</p>}
@@ -192,11 +196,11 @@ export const PatientSummary = ({
 
 PatientSummary.propTypes = propTypes;
 
-const mapStateToProps = (state) => ({
+const mapStateToProps = (state, ownProps) => ({
   patient: state.patientState.currentPatient,
   fhirServer: state.fhirServerState.currentFhirServer,
   accessToken: state.fhirServerState.accessToken,
-  isNarrow: state.hookState.isContextVisible,
+  isNarrow: Boolean(ownProps.narrow) || state.hookState.isContextVisible,
 });
 
 export default connect(mapStateToProps)(PatientSummary);

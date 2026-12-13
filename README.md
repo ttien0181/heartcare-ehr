@@ -25,6 +25,9 @@ Changes from the upstream sandbox:
 - Patient View shows a chart summary above the cards: problems with NYHA class and signs recorded as absent,
   active medications with doses, and the newest result for each test with its date
   (`src/components/PatientSummary/`, `src/utils/patient-summary-data.js`). It is read from the FHIR server.
+  On a window 1200 px or wider, with the CDS Developer Panel closed, the summary is on the left and the cards on
+  the right, in a column that stays on screen while the chart scrolls. Otherwise the cards come right under the
+  patient's name, above the chart boxes, so they are on the first screen either way.
 - The header has a patient list with each demo case's description (`src/components/PatientSwitcher/`). On phones it
   is hidden; Change Patient in the gear menu does the same.
 - Cards show as a compact list: one row per card, most urgent first, with a count by indicator. A row opens to

@@ -64,6 +64,10 @@ const propTypes = {
    * The Prescribe screen uses this so the doctor sees which warnings were handled before signing.
    */
   keepHandled: PropTypes.bool,
+  /**
+   * Heartcare EHR: the list sits in a narrow column; the open card uses the whole width
+   */
+  narrow: PropTypes.bool,
 };
 
 // Heartcare EHR: cards are shown as one compact row each; a row opens to show the full card
@@ -513,7 +517,11 @@ export class CardList extends Component {
             <span className={styles.chip}>{INDICATOR_LABEL[indicator]}</span>
             <span className={styles['card-summary']}>{card.summary}</span>
             {outcomeChip}
-            <span className={styles.chevron}>{isOpen ? 'Hide \u25B4' : 'Details \u25BE'}</span>
+            <span className={styles.chevron} aria-hidden={this.props.narrow ? 'true' : undefined}>
+              {this.props.narrow
+                ? (isOpen ? '\u25B4' : '\u25BE')
+                : (isOpen ? 'Hide \u25B4' : 'Details \u25BE')}
+            </span>
           </button>
           {isOpen && (
             <div id={panelId} className={styles['card-body']}>
@@ -625,7 +633,7 @@ export class CardList extends Component {
       .filter(([, n]) => n > 0);
 
     return (
-      <div>
+      <div className={cx(this.props.narrow && styles.narrow)}>
         {refreshIndicator}
         <div className={styles.counts}>
           {counts.map(([ind, n]) => (

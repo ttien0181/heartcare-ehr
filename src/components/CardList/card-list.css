@@ -184,6 +184,20 @@
   margin: 0 0 5px;
 }
 
+/* Heartcare EHR: in the Patient View side column */
+.narrow .card-row {
+  gap: 10px;
+  padding: 10px 12px;
+}
+
+.narrow .chip {
+  flex-basis: 64px;
+}
+
+.narrow .card-body {
+  padding: 4px 14px 14px 30px;
+}
+
 @media (max-width: 700px) {
   .card-row {
     flex-wrap: wrap;
