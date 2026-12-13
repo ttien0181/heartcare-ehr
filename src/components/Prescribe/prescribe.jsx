@@ -19,7 +19,6 @@ import { AdapterMoment } from '@mui/x-date-pickers/AdapterMoment';
 import List from '@mui/material/List';
 import ListItemButton from '@mui/material/ListItemButton';
 
-import debounce from 'debounce';
 import deepEqual from 'fast-deep-equal';
 
 import cdsExecution from '../../middleware/cds-execution';
@@ -227,10 +226,6 @@ export class Prescribe extends Component {
 
     this.state = {
       /**
-         * Value of the input box for medication
-         */
-      value: '',
-      /**
          * Coding display of the Condition chosen from a dropdown list for the patient
          */
       conditionDisplay: '',
@@ -277,10 +272,6 @@ export class Prescribe extends Component {
     this.signOrder = this.signOrder.bind(this);
     this.checkOrder = this.checkOrder.bind(this);
 
-    // Create debounced version of the medication input handler
-    this.debouncedMedicationInput = debounce((value) => {
-      this.props.onMedicationChangeInput(value);
-    }, 150);
   }
 
   /**
@@ -314,19 +305,18 @@ export class Prescribe extends Component {
       };
       hasUpdates = true;
     }
-    // Sync input value with userInput from Redux state
-    if (nextProps.userInput !== prevState.value) {
-      updates.value = nextProps.userInput;
-      hasUpdates = true;
-    }
 
     return hasUpdates ? updates : null;
   }
 
   changeMedicationInput(event) {
+    // Heartcare EHR: the field shows the store's value and every keystroke goes straight to the store. A debounced
+    // copy in local state was overwritten by the older store value while typing, so fast typing lost letters.
     const { value } = event.target;
-    this.setState({ value, signedMessage: '' });
-    this.debouncedMedicationInput(value);
+    if (this.state.signedMessage) {
+      this.setState({ signedMessage: '' });
+    }
+    this.props.onMedicationChangeInput(value);
   }
 
   // Note: A second parameter (selected value) is supplied automatically by the Terra onChange function for the Form Select component
@@ -480,7 +470,7 @@ export class Prescribe extends Component {
             <FormLabel>Medication</FormLabel>
             <TextField
               name="medication-input"
-              value={this.state.value}
+              value={this.props.userInput || ''}
               onChange={this.changeMedicationInput}
               fullWidth
             />

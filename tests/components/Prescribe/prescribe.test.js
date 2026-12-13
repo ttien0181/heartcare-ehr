@@ -140,6 +140,17 @@ describe('Prescribe component', () => {
     expect(handlers.checkOrder).toHaveBeenCalled();
   });
 
+  it('sends every keystroke of the medication field to the store and shows the store value', () => {
+    const state = baseState();
+    state.medicationState.userInput = 'ibu';
+    const handlers = renderPrescribe(state);
+    const input = document.querySelector('input[name="medication-input"]');
+    expect(input.value).toBe('ibu');
+    fireEvent.change(input, { target: { value: 'ibup' } });
+    fireEvent.change(input, { target: { value: 'ibupr' } });
+    expect(handlers.onMedicationChangeInput.mock.calls.map((c) => c[0])).toEqual(['ibup', 'ibupr']);
+  });
+
   it('signs the order once the warning was handled and names the dismissed warning', () => {
     const state = checked(baseState(), [warningCard]);
     state.serviceExchangeState.cardOutcomes[url] = { w1: { outcome: 'overridden', reason: 'Bệnh nhân đã dùng ổn định' } };
