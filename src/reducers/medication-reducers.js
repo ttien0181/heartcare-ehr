@@ -3,11 +3,13 @@ import queryString from 'query-string';
 import compareVersions from 'compare-versions';
 import * as types from '../actions/action-types';
 import rxnorm from '../assets/medication-list';
+import heartcareMedications from '../assets/heartcare-medications';
 import { getConditionCodingFromCode } from './helpers/services-filter';
 
 // Check if there is an associated name with the passed in drug ID to potentially create a prescribable object
 const getPrescribableFromID = (id) => {
-  const drugName = id ? rxnorm.cuiToName[id] : '';
+  const extra = id ? heartcareMedications.find((m) => m.id === String(id)) : null;
+  const drugName = id ? (rxnorm.cuiToName[id] || (extra && extra.name)) : '';
   if (drugName) {
     return {
       name: drugName,
@@ -160,6 +162,14 @@ const buildAllPrescribables = () => {
         });
       }
     });
+  });
+
+  // Heartcare EHR: add the heart failure tablets missing from the upstream list
+  heartcareMedications.forEach((med) => {
+    if (!seenIds.has(med.id)) {
+      seenIds.add(med.id);
+      allPrescribables.push({ id: med.id, name: med.name });
+    }
   });
 
   return allPrescribables.sort((a, b) => a.name.localeCompare(b.name));

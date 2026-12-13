@@ -36,6 +36,10 @@ Changes from the upstream sandbox:
   dismissed with a reason; info cards do not lock it. Changing the order after a check asks for a new check. If the
   CDS Service does not answer, the order can still be signed. Signing shows a confirmation that names the warnings
   dismissed and clears the form. The EHR no longer calls `order-select`.
+- On Prescribe, Treating lists only the patient's conditions that are present: signs recorded as absent (refuted),
+  entries in error and resolved conditions are left out. Medication adds the heart failure tablets missing from the
+  upstream RxNorm list (sacubitril/valsartan, ivabradine 5 mg, bisoprolol 1.25 mg) with the codes the CDS Service
+  uses (`src/assets/heartcare-medications.js`).
 - The CDS Developer Panel starts collapsed; its side tab opens it.
 - The PAMA Imaging tab and the Card Demo button are not shown.
 - When start-up takes more than a few seconds, the loading screen says the CDS Service may be waking up

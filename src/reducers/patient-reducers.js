@@ -14,6 +14,18 @@ const initialState = {
   },
 };
 
+const codeOf = (concept) => (concept && concept.coding && concept.coding[0] && concept.coding[0].code) || '';
+
+/**
+ * Heartcare EHR: true for a Condition that is not present: refuted, entered in error, or resolved or inactive
+ */
+export const isRuledOut = (condition) => {
+  const verification = codeOf(condition.verificationStatus) || condition.verificationStatus;
+  const clinical = codeOf(condition.clinicalStatus) || condition.clinicalStatus;
+  return ['refuted', 'entered-in-error'].includes(verification)
+    || ['resolved', 'inactive', 'remission'].includes(clinical);
+};
+
 const patientReducers = (state = initialState, action) => {
   if (action.type) {
     switch (action.type) {
@@ -34,7 +46,8 @@ const patientReducers = (state = initialState, action) => {
             const { resource } = item;
             const hasAppropriateCode = resource && resource.code && resource.code.coding
               && resource.code.coding[0] && resource.code.coding[0].code;
-            if (hasAppropriateCode) {
+            // Heartcare EHR: a sign recorded as absent (refuted) or a mistaken entry is not something to treat
+            if (hasAppropriateCode && !isRuledOut(resource)) {
               const isDuplicate = conditionCodes.indexOf(resource.code.coding[0].code);
               if (isDuplicate < 0) {
                 conditionCodes.push(resource.code.coding[0].code);

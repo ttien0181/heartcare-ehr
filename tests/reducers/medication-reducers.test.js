@@ -2,6 +2,7 @@ import moment from 'moment';
 import { createFhirResource, medicationReducers as reducer} from '../../src/reducers/medication-reducers';
 import * as types from '../../src/actions/action-types';
 import rxnorm from '../../src/assets/medication-list';
+import heartcareMedications from '../../src/assets/heartcare-medications';
 import { getConditionCodingFromCode } from '../../src/reducers/helpers/services-filter';
 
 describe('Medication Reducers', () => {
@@ -28,6 +29,7 @@ describe('Medication Reducers', () => {
           }
         });
       });
+      heartcareMedications.forEach((med) => allPrescribables.push({ id: med.id, name: med.name }));
       return allPrescribables.sort((a, b) => a.name.localeCompare(b.name));
     };
 
@@ -539,5 +541,16 @@ describe('Medication Reducers', () => {
 
       expect(createFhirResource(fhirVersion, patientId, state)).toEqual(fhirResource);
     });
+  });
+});
+
+describe('Heartcare EHR: heart failure tablets in the medication list', () => {
+  it('finds sacubitril/valsartan and ivabradine when typed', () => {
+    const { medicationReducers } = require('../../src/reducers/medication-reducers');
+    const types = require('../../src/actions/action-types');
+    const s1 = medicationReducers(undefined, { type: types.STORE_USER_MED_INPUT, input: 'sacubitril' });
+    expect(s1.filteredPrescribables.map((m) => m.id)).toEqual(expect.arrayContaining(['1656340', '1656349', '1656354']));
+    const s2 = medicationReducers(undefined, { type: types.STORE_USER_MED_INPUT, input: 'ivabradine' });
+    expect(s2.filteredPrescribables.map((m) => m.name)).toContain('ivabradine 5 MG Oral Tablet');
   });
 });

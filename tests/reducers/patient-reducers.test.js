@@ -125,3 +125,29 @@ describe('Patient Reducers', () => {
     });
   });
 });
+
+describe('Heartcare EHR: conditions offered under Treating', () => {
+  const { isRuledOut } = require('../../src/reducers/patient-reducers');
+  const status = (system, code) => ({ coding: [{ system, code }] });
+  const ver = 'http://terminology.hl7.org/CodeSystem/condition-ver-status';
+  const clin = 'http://terminology.hl7.org/CodeSystem/condition-clinical';
+
+  it('leaves out signs recorded as absent and resolved conditions', () => {
+    expect(isRuledOut({ verificationStatus: status(ver, 'refuted') })).toBe(true);
+    expect(isRuledOut({ verificationStatus: status(ver, 'entered-in-error') })).toBe(true);
+    expect(isRuledOut({ clinicalStatus: status(clin, 'resolved') })).toBe(true);
+    expect(isRuledOut({ verificationStatus: status(ver, 'confirmed'), clinicalStatus: status(clin, 'active') })).toBe(false);
+    expect(isRuledOut({})).toBe(false);
+  });
+
+  it('keeps only the conditions present in the Treating list', () => {
+    const reducer = require('../../src/reducers/patient-reducers').default;
+    const entry = (code, text, v) => ({ resource: { code: { text, coding: [{ code }] }, verificationStatus: status(ver, v) } });
+    const next = reducer(undefined, {
+      type: 'GET_PATIENT_SUCCESS',
+      patient: { id: 'hf-01', name: [{ given: ['An'], family: 'Nguyen' }] },
+      conditions: { total: 2, entry: [entry('I50.0', 'Congestive heart failure', 'confirmed'), entry('267038008', 'Edema', 'refuted')] },
+    });
+    expect(next.currentPatient.conditionsResources.map((e) => e.resource.code.text)).toEqual(['Congestive heart failure']);
+  });
+});
