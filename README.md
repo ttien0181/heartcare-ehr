@@ -8,7 +8,7 @@ The demo has three parts, named as in the CDS Hooks specification:
 
 | Part | What it is | Address |
 |---|---|---|
-| EHR (CDS Client) | This app: patient chart, Rx View and cards | https://heartcare-ehr.vercel.app (Vercel) |
+| EHR (CDS Client) | This app: patient chart, prescribing and cards | https://heartcare-ehr.vercel.app (Vercel) |
 | FHIR Server | Read-only FHIR R4 server with synthetic heart failure patients | https://heartcare-fhir.vercel.app (Vercel, `fhir_server/` in [ttien0181/heartcare-cds](https://github.com/ttien0181/heartcare-cds)) |
 | CDS Service | Heartcare CDS Hooks service | https://heartcare-cds.onrender.com (Render, [ttien0181/heartcare-cds](https://github.com/ttien0181/heartcare-cds)) |
 
@@ -27,6 +27,15 @@ Changes from the upstream sandbox:
   (`src/components/PatientSummary/`, `src/utils/patient-summary-data.js`). It is read from the FHIR server.
 - The header has a patient list with each demo case's description (`src/components/PatientSwitcher/`). On phones it
   is hidden; Change Patient in the gear menu does the same.
+- Cards show as a compact list: one row per card, most urgent first, with a count by indicator. A row opens to
+  show the detail, the suggestions and "Dismiss with reason". The first warning or critical card that is not yet
+  handled opens by itself. A card that was followed or dismissed is marked as such (`src/components/CardList/`).
+- Rx View and Rx Sign are one Prescribe screen (`src/components/Prescribe/`). Nothing is sent to the CDS Service
+  while the order is typed. Check order sends the draft order on the `order-sign` hook and shows its cards. Sign
+  order stays locked until the order was checked as it is now and every warning or critical card was followed or
+  dismissed with a reason; info cards do not lock it. Changing the order after a check asks for a new check. If the
+  CDS Service does not answer, the order can still be signed. Signing shows a confirmation that names the warnings
+  dismissed and clears the form. The EHR no longer calls `order-select`.
 - The CDS Developer Panel starts collapsed; its side tab opens it.
 - The PAMA Imaging tab and the Card Demo button are not shown.
 - When start-up takes more than a few seconds, the loading screen says the CDS Service may be waking up
@@ -41,7 +50,8 @@ redeploy. If the project gets another domain, add it as an issuer in the CDS Ser
 
 ## Open a patient
 
-`https://heartcare-ehr.vercel.app/?patientId=hf-02` opens a patient. `&hook=order-select&screen=rx-view` opens Rx View.
+`https://heartcare-ehr.vercel.app/?patientId=hf-02` opens a patient. `&screen=prescribe` opens Prescribe (old
+`screen=rx-view` and `screen=rx-sign` links open it too).
 The patient list is under the gear menu, Change Patient.
 
 ---

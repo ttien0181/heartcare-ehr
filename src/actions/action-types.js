@@ -66,6 +66,11 @@ export const TOGGLE_DATE = 'TOGGLE_DATE';
 export const STORE_DISPENSE_REQUEST = 'STORE_DISPENSE_REQUEST';
 export const ORDER_SIGN_BUTTON_PRESS = 'ORDER_SIGN_BUTTON_PRESS';
 
+// Heartcare EHR: Prescribe screen (Check order calls order-sign; Sign order only records the order)
+export const CHECK_ORDER_BUTTON_PRESS = 'CHECK_ORDER_BUTTON_PRESS';
+export const ORDER_SIGNED = 'ORDER_SIGNED';
+export const RECORD_CARD_OUTCOME = 'RECORD_CARD_OUTCOME';
+
 // Order Imaging
 export const APPLY_PAMA_RATING = 'APPLY_PAMA_RATING';
 export const UPDATE_STUDY = 'UPDATED_STUDY';

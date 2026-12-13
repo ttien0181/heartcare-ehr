@@ -12,6 +12,7 @@ describe('Services Exchange Reducers', () => {
       exchanges: {},
       launchLinks: {},
       hiddenCards: {},
+      cardOutcomes: {},
       pending: {},
     };
     storedExchange = {
@@ -44,6 +45,9 @@ describe('Services Exchange Reducers', () => {
         },
         hiddenCards: {
           [action.url]: []
+        },
+        cardOutcomes: {
+          [action.url]: {}
         }
       });
       expect(reducer(state, action)).toEqual(newState);
@@ -187,9 +191,39 @@ describe('Services Exchange Reducers', () => {
       stateCopy.exchanges = {};
       stateCopy.selectedService = '';
       stateCopy.hiddenCards = {};
+      stateCopy.cardOutcomes = {};
       stateCopy.pending = {};
       const action = { type: types.RESET_SERVICES };
       expect(reducer(state, action)).toEqual(stateCopy);
+    });
+  });
+
+  describe('RECORD_CARD_OUTCOME', () => {
+    it('remembers what the user did with a card', () => {
+      const action = {
+        type: types.RECORD_CARD_OUTCOME, serviceUrl: url, cardUUID: 'c1', outcome: 'overridden', reason: 'Bệnh nhân đã dùng ổn định',
+      };
+      expect(reducer(state, action).cardOutcomes).toEqual({
+        [url]: { c1: { outcome: 'overridden', reason: 'Bệnh nhân đã dùng ổn định' } },
+      });
+    });
+
+    it('forgets outcomes when the service answers again', () => {
+      state.cardOutcomes[url] = { c1: { outcome: 'accepted', reason: '' } };
+      const action = Object.assign({ type: types.STORE_SERVICE_EXCHANGE, url }, storedExchange);
+      expect(reducer(state, action).cardOutcomes[url]).toEqual({});
+    });
+  });
+
+  describe('ORDER_SIGNED', () => {
+    it('drops the exchanges of the order-sign services only', () => {
+      const other = 'http://example.com/cds-services/patient-view';
+      state.exchanges = { [url]: storedExchange, [other]: storedExchange };
+      state.hiddenCards = { [url]: [], [other]: [] };
+      state.cardOutcomes = { [url]: { c1: { outcome: 'accepted', reason: '' } } };
+      const next = reducer(state, { type: types.ORDER_SIGNED, serviceUrls: [url] });
+      expect(Object.keys(next.exchanges)).toEqual([other]);
+      expect(next.cardOutcomes).toEqual({});
     });
   });
 

@@ -42,6 +42,22 @@ export function dismissCard({ serviceUrl, cardUUID }) {
   };
 }
 
+/**
+ * Heartcare EHR: remember what the user did with a card (accepted a suggestion, or overrode it)
+ * @param {*} outcome - { serviceUrl, cardUUID, outcome: 'accepted' | 'overridden', reason: display text or '' }
+ */
+export function recordCardOutcome({
+  serviceUrl, cardUUID, outcome, reason = '',
+}) {
+  return {
+    type: types.RECORD_CARD_OUTCOME,
+    serviceUrl,
+    cardUUID,
+    outcome,
+    reason,
+  };
+}
+
 export const createExchangeRound = (
   exchangeRound,
   currentScreen,

@@ -7,11 +7,8 @@ import rehypeRaw from 'rehype-raw';
 import cx from 'classnames';
 import axios from 'axios';
 
-import Card from '@mui/material/Card';
-import CardContent from '@mui/material/CardContent';
 import Typography from '@mui/material/Typography';
 import MuiButton from '@mui/material/Button';
-import ButtonGroup from '@mui/material/ButtonGroup';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import Box from '@mui/material/Box';
@@ -28,7 +25,7 @@ import {
 } from '../../reducers/helpers/services-filter';
 
 import store from '../../store/store';
-import { dismissCard } from '../../actions/service-exchange-actions';
+import { dismissCard, recordCardOutcome } from '../../actions/service-exchange-actions';
 
 const propTypes = {
   /**
@@ -58,7 +55,50 @@ const propTypes = {
    * response.
    */
   awaitingLongRunning: PropTypes.bool,
+  /**
+   * Heartcare EHR: what the user already did with each card (url -> uuid -> { outcome, reason })
+   */
+  cardOutcomes: PropTypes.object,
+  /**
+   * Heartcare EHR: keep a dismissed card in the list, marked as overridden, instead of hiding it.
+   * The Prescribe screen uses this so the doctor sees which warnings were handled before signing.
+   */
+  keepHandled: PropTypes.bool,
 };
+
+// Heartcare EHR: cards are shown as one compact row each; a row opens to show the full card
+const INDICATOR_ORDER = {
+  info: 0,
+  warning: 1,
+  critical: 2,
+  error: 3,
+};
+const INDICATOR_LABEL = {
+  info: 'Info',
+  warning: 'Warning',
+  critical: 'Critical',
+  error: 'Error',
+};
+
+/**
+ * A stable key for a card row, also when the service sent no uuid
+ */
+export const cardKey = (card, index) => `${card.serviceUrl || ''}#${card.uuid || index}`;
+
+/**
+ * Outcome recorded for a card, if any
+ */
+export const outcomeOf = (card, cardOutcomes) => (
+  card.uuid && cardOutcomes && cardOutcomes[card.serviceUrl]
+    ? cardOutcomes[card.serviceUrl][card.uuid]
+    : undefined
+);
+
+/**
+ * Cards sorted with the most urgent first, as the list shows them
+ */
+export const sortCards = (cards) => [...cards]
+  .sort((a, b) => (INDICATOR_ORDER[b.indicator] || 0) - (INDICATOR_ORDER[a.indicator] || 0));
 
 /**
  * Component that displays a list of cards (if any) on the UI, usually given some CDS service response of
@@ -70,12 +110,29 @@ export class CardList extends Component {
     this.state = {
       dismissMenuAnchor: null,
       currentCardId: null,
+      // Key of the open row. undefined: open the first unhandled warning or critical card.
+      openKey: undefined,
+      // Cards the state above refers to; a new set of cards resets which row is open
+      cardsSignature: '',
     };
     this.launchLink = this.launchLink.bind(this);
     this.launchSource = this.launchSource.bind(this);
     this.renderSource = this.renderSource.bind(this);
     this.handleDismissMenuOpen = this.handleDismissMenuOpen.bind(this);
     this.handleDismissMenuClose = this.handleDismissMenuClose.bind(this);
+  }
+
+  static getDerivedStateFromProps(props, state) {
+    const cards = (props.cardResponses && props.cardResponses.cards) || [];
+    const signature = cards.map((c, i) => cardKey(c, i)).join('|');
+    if (signature !== state.cardsSignature) {
+      return { cardsSignature: signature, openKey: undefined };
+    }
+    return null;
+  }
+
+  toggleRow(key, isOpen) {
+    this.setState({ openKey: isOpen ? null : key });
   }
 
   handleDismissMenuOpen(event, cardId) {
@@ -110,6 +167,9 @@ export class CardList extends Component {
 
           this.sendFeedback(serviceUrl, cardFeedback);
         }
+        if (cardUUID) {
+          store.dispatch(recordCardOutcome({ serviceUrl, cardUUID, outcome: 'accepted' }));
+        }
 
         this.props.takeSuggestion(suggestion);
       } else {
@@ -143,7 +203,12 @@ export class CardList extends Component {
 
     this.sendFeedback(serviceUrl, cardFeedback);
 
-    store.dispatch(dismissCard({ serviceUrl, cardUUID }));
+    store.dispatch(recordCardOutcome({
+      serviceUrl, cardUUID, outcome: 'overridden', reason: (reason && reason.display) || '',
+    }));
+    if (!this.props.keepHandled) {
+      store.dispatch(dismissCard({ serviceUrl, cardUUID }));
+    }
   }
 
   sendFeedback(serviceUrl, cardFeedback) {
@@ -274,199 +339,202 @@ export class CardList extends Component {
   }
 
   render() {
-    const indicators = {
-      info: 0,
-      warning: 1,
-      critical: 2,
-      error: 3,
-    };
+    const cards = sortCards(this.props.cardResponses.cards);
+    const cardOutcomes = this.props.cardOutcomes || {};
 
-    const summaryColors = {
-      info: '#0079be',
-      warning: '#ffae42',
-      critical: '#c00',
-      error: '#333',
-    };
+    // Which row is open: the user's choice, or else the first warning or critical card not yet handled
+    let { openKey } = this.state;
+    if (openKey === undefined) {
+      const firstUrgent = cards.findIndex((c) => INDICATOR_ORDER[c.indicator] >= 1 && !outcomeOf(c, cardOutcomes));
+      openKey = firstUrgent >= 0 ? cardKey(cards[firstUrgent], firstUrgent) : null;
+    }
+
     const renderedCards = [];
-    // Iterate over each card in the cards array
-    this.props.cardResponses.cards
-      .sort((b, a) => indicators[a.indicator] - indicators[b.indicator])
-      .forEach((c, cardInd) => {
-        const card = JSON.parse(JSON.stringify(c));
+    cards.forEach((c, cardInd) => {
+      const card = JSON.parse(JSON.stringify(c));
+      const key = cardKey(card, cardInd);
+      const isOpen = openKey === key;
+      const outcome = outcomeOf(card, cardOutcomes);
+      const indicator = INDICATOR_LABEL[card.indicator] ? card.indicator : 'info';
 
-        // -- Summary --
-        const summarySection = (
-          <Typography
-            fontSize={18}
-            fontWeight={700}
-            color={summaryColors[card.indicator]}
-          >
-            {' '}
-            {card.summary}
-            {' '}
-          </Typography>
-        );
+      // -- Source --
+      const sourceSection = card.source && Object.keys(card.source).length
+        ? this.renderSource(card.source)
+        : '';
 
-        // -- Source --
-        const sourceSection = card.source && Object.keys(card.source).length
-          ? this.renderSource(card.source)
-          : '';
-
-        // -- Detail (GFM enabled via remark-gfm plugin) --
-        const detailSection = card.detail ? (
+      // -- Detail (GFM enabled via remark-gfm plugin) --
+      const detailSection = card.detail ? (
+        <div className={styles['card-detail']}>
           <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw]}>
             {card.detail}
           </ReactMarkdown>
-        ) : (
-          ''
-        );
+        </div>
+      ) : (
+        ''
+      );
 
-        // -- Suggestions --
-        let suggestionsSection;
-        if (card.suggestions) {
-          suggestionsSection = card.suggestions.map((item, ind) => (
-            <MuiButton
-              key={ind}
-              onClick={() => this.takeSuggestion(item, card.uuid, card.serviceUrl)}
-              variant="contained"
-            >
-              {item.label}
-            </MuiButton>
-          ));
-        }
+      // -- Suggestions --
+      let suggestionsSection;
+      if (card.suggestions) {
+        suggestionsSection = card.suggestions.map((item, ind) => (
+          <MuiButton
+            key={ind}
+            size="small"
+            onClick={() => this.takeSuggestion(item, card.uuid, card.serviceUrl)}
+            variant="contained"
+            disabled={Boolean(outcome)}
+          >
+            {item.label}
+          </MuiButton>
+        ));
+      }
 
-        // -- Links --
-        let linksSection;
-        if (card.links) {
-          linksSection = card.links.map((link, ind) => {
-            const isSmart = link.type === 'smart';
-            const remappedUrl = this.remapUrl(link);
+      // -- Links --
+      let linksSection;
+      if (card.links) {
+        linksSection = card.links.map((link, ind) => {
+          const isSmart = link.type === 'smart';
+          const remappedUrl = this.remapUrl(link);
 
-            const unlaunchable = isSmart && !remappedUrl;
-            const unlaunchableNotice = unlaunchable
-              ? 'Cannot launch SMART link without a SMART-enabled FHIR server'
-              : '';
+          const unlaunchable = isSmart && !remappedUrl;
+          const unlaunchableNotice = unlaunchable
+            ? 'Cannot launch SMART link without a SMART-enabled FHIR server'
+            : '';
 
-            return (
-              <div key={ind}>
-                <MuiButton
-                  disabled={unlaunchable}
-                  title={unlaunchableNotice}
-                  onClick={(e) => {
-                    const launchedWindow = this.launchLink(e, link);
-                    if (this.props.onAppLaunch) {
-                      this.props.onAppLaunch(link, launchedWindow);
-                    }
-                  }}
-                  variant="text"
-                >
-                  {link.label}
-                </MuiButton>
-                <div className={styles.unlaunchable}>{unlaunchableNotice}</div>
-              </div>
-            );
-          });
-        }
+          return (
+            <div key={ind}>
+              <MuiButton
+                size="small"
+                disabled={unlaunchable}
+                title={unlaunchableNotice}
+                onClick={(e) => {
+                  const launchedWindow = this.launchLink(e, link);
+                  if (this.props.onAppLaunch) {
+                    this.props.onAppLaunch(link, launchedWindow);
+                  }
+                }}
+                variant="text"
+              >
+                {link.label}
+              </MuiButton>
+              <div className={styles.unlaunchable}>{unlaunchableNotice}</div>
+            </div>
+          );
+        });
+      }
 
-        let dismissSection;
-        if (card.uuid) {
-          const { overrideReasons } = card;
-          if (overrideReasons) {
-            const menuId = `dismiss-menu-${card.uuid}`;
-            const isMenuOpen = this.state.currentCardId === card.uuid && Boolean(this.state.dismissMenuAnchor);
+      let dismissSection;
+      if (card.uuid && !outcome) {
+        const { overrideReasons } = card;
+        if (overrideReasons && overrideReasons.length) {
+          const menuId = `dismiss-menu-${card.uuid}`;
+          const isMenuOpen = this.state.currentCardId === card.uuid && Boolean(this.state.dismissMenuAnchor);
 
-            dismissSection = (
-              <div key="dismiss">
-                <hr />
-                <ButtonGroup variant="outlined">
-                  <MuiButton
+          dismissSection = (
+            <div key="dismiss">
+              <MuiButton
+                size="small"
+                variant="outlined"
+                aria-controls={isMenuOpen ? menuId : undefined}
+                aria-expanded={isMenuOpen ? 'true' : undefined}
+                aria-haspopup="menu"
+                endIcon={<ArrowDropDownIcon />}
+                onClick={(e) => this.handleDismissMenuOpen(e, card.uuid)}
+              >
+                Dismiss with reason
+              </MuiButton>
+              <Menu
+                id={menuId}
+                anchorEl={isMenuOpen ? this.state.dismissMenuAnchor : null}
+                open={isMenuOpen}
+                onClose={this.handleDismissMenuClose}
+              >
+                {overrideReasons.map((reason, idx) => (
+                  <MenuItem
+                    key={idx}
                     onClick={() => {
-                      this.dismissCard(card.serviceUrl, card.uuid);
+                      this.dismissCard(card.serviceUrl, card.uuid, reason);
+                      this.handleDismissMenuClose();
                     }}
                   >
-                    Dismiss
-                  </MuiButton>
-                  <MuiButton
-                    size="small"
-                    aria-controls={isMenuOpen ? menuId : undefined}
-                    aria-expanded={isMenuOpen ? 'true' : undefined}
-                    aria-label="select dismiss reason"
-                    aria-haspopup="menu"
-                    onClick={(e) => this.handleDismissMenuOpen(e, card.uuid)}
-                  >
-                    <ArrowDropDownIcon />
-                  </MuiButton>
-                </ButtonGroup>
-                <Menu
-                  id={menuId}
-                  anchorEl={isMenuOpen ? this.state.dismissMenuAnchor : null}
-                  open={isMenuOpen}
-                  onClose={this.handleDismissMenuClose}
-                  MenuListProps={{
-                    'aria-labelledby': 'split-button',
-                  }}
-                >
-                  {overrideReasons.map((reason, idx) => (
-                    <MenuItem
-                      key={idx}
-                      onClick={() => {
-                        this.dismissCard(card.serviceUrl, card.uuid, reason);
-                        this.handleDismissMenuClose();
-                      }}
-                    >
-                      Override:
-                      {' '}
-                      {reason.display}
-                    </MenuItem>
-                  ))}
-                </Menu>
-              </div>
-            );
-          } else {
-            dismissSection = (
-              <div key="dismiss">
-                <hr />
-                <MuiButton
-                  title="Dismiss Card"
-                  onClick={() => {
-                    this.dismissCard(card.serviceUrl, card.uuid);
-                  }}
-                  variant="outlined"
-                >
-                  Dismiss
-                </MuiButton>
-              </div>
-            );
-          }
+                    {reason.display}
+                  </MenuItem>
+                ))}
+              </Menu>
+            </div>
+          );
+        } else {
+          dismissSection = (
+            <div key="dismiss">
+              <MuiButton
+                size="small"
+                title="Dismiss Card"
+                onClick={() => {
+                  this.dismissCard(card.serviceUrl, card.uuid);
+                }}
+                variant="outlined"
+              >
+                Dismiss
+              </MuiButton>
+            </div>
+          );
         }
+      }
 
-        const classes = cx(
-          styles['decision-card'],
-          styles.alert,
-          styles[`alert-${card.indicator}`],
+      let outcomeChip = null;
+      if (outcome) {
+        const text = outcome.outcome === 'accepted'
+          ? 'Accepted'
+          : `Dismissed${outcome.reason ? `: ${outcome.reason}` : ''}`;
+        outcomeChip = (
+          <span className={cx(styles.outcome, styles[`outcome-${outcome.outcome}`])} title={text}>{text}</span>
         );
+      }
 
-        const builtCard = (
-          <Card key={cardInd} className={classes}>
-            <CardContent>
-              {summarySection}
+      const panelId = `card-panel-${cardInd}`;
+      renderedCards.push(
+        <div
+          key={key}
+          className={cx(
+            styles['decision-card'],
+            styles[`alert-${indicator}`],
+            isOpen && styles.open,
+            outcome && styles.handled,
+          )}
+        >
+          <button
+            type="button"
+            className={styles['card-row']}
+            aria-expanded={isOpen}
+            aria-controls={panelId}
+            onClick={() => this.toggleRow(key, isOpen)}
+          >
+            <span className={styles.bar} aria-hidden="true" />
+            <span className={styles.chip}>{INDICATOR_LABEL[indicator]}</span>
+            <span className={styles['card-summary']}>{card.summary}</span>
+            {outcomeChip}
+            <span className={styles.chevron}>{isOpen ? 'Hide \u25B4' : 'Details \u25BE'}</span>
+          </button>
+          {isOpen && (
+            <div id={panelId} className={styles['card-body']}>
               {sourceSection}
               {detailSection}
-              <div className={styles['suggestions-section']}>
-                {suggestionsSection}
+              <div className={styles['card-actions']}>
+                <div className={styles['suggestions-section']}>
+                  {suggestionsSection}
+                </div>
+                <div className={styles['dismiss-section']}>
+                  {dismissSection}
+                </div>
               </div>
               <div className={styles['links-section']}>
                 {linksSection}
               </div>
-              <div className={styles['dismiss-section']}>
-                {dismissSection}
-              </div>
-            </CardContent>
-          </Card>
-        );
-
-        renderedCards.push(builtCard);
-      });
+            </div>
+          )}
+        </div>,
+      );
+    });
     if (renderedCards.length === 0) {
       // If a service that advertises the "potentiallyLongRunning" discovery
       // indicator is currently in flight, show a wait indicator instead of the empty state -
@@ -479,7 +547,7 @@ export class CardList extends Component {
               flexDirection: 'column',
               alignItems: 'center',
               justifyContent: 'center',
-              padding: '60px 20px',
+              padding: '28px 20px',
               textAlign: 'center',
             }}
           >
@@ -504,7 +572,7 @@ export class CardList extends Component {
             flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
-            padding: '60px 20px',
+            padding: '28px 20px',
             textAlign: 'center',
           }}
         >
@@ -552,10 +620,24 @@ export class CardList extends Component {
       </Box>
     ) : null;
 
+    const counts = ['critical', 'warning', 'info']
+      .map((ind) => [ind, cards.filter((c) => (c.indicator || 'info') === ind).length])
+      .filter(([, n]) => n > 0);
+
     return (
       <div>
         {refreshIndicator}
-        {renderedCards}
+        <div className={styles.counts}>
+          {counts.map(([ind, n]) => (
+            <span key={ind} className={cx(styles.count, styles[`count-${ind}`])}>
+              {`${n} ${INDICATOR_LABEL[ind].toLowerCase()}`}
+            </span>
+          ))}
+          <span className={styles['counts-hint']}>Open a row for details and actions.</span>
+        </div>
+        <div className={styles.rows}>
+          {renderedCards}
+        </div>
       </div>
     );
   }
@@ -580,6 +662,7 @@ const mapStateToProps = (state, ownProps) => {
     ...ownProps,
     cardResponses: getCardsFromServices(state, Object.keys(servicesByHook)),
     launchLinks: state.serviceExchangeState.launchLinks,
+    cardOutcomes: state.serviceExchangeState.cardOutcomes || {},
     awaitingLongRunning,
   };
 };

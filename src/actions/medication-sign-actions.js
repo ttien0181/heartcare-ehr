@@ -81,6 +81,26 @@ export function signOrder(event) {
 }
 
 /**
+ * Heartcare EHR: send the draft order to the CDS Service (order-sign) without signing it
+ */
+export function checkOrder() {
+  return {
+    type: types.CHECK_ORDER_BUTTON_PRESS,
+  };
+}
+
+/**
+ * Heartcare EHR: the order was signed. Clears the form and the cards of the order-sign services.
+ * @param {string[]} serviceUrls - order-sign services whose exchanges belong to this order
+ */
+export function orderSigned(serviceUrls) {
+  return {
+    type: types.ORDER_SIGNED,
+    serviceUrls,
+  };
+}
+
+/**
  * Takes action on the user-clicked suggestion from a card. The suggestion will be the suggestion chosen
  * from the CDS service response (exact format from specification).
  *

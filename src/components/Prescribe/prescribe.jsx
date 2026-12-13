@@ -10,6 +10,7 @@ import TextField from '@mui/material/TextField';
 import MuiSelect from '@mui/material/Select';
 import MenuItem from '@mui/material/MenuItem';
 import MuiButton from '@mui/material/Button';
+import Alert from '@mui/material/Alert';
 // import Checkbox from 'terra-form-checkbox';
 import Select from 'react-select';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
@@ -19,37 +20,122 @@ import List from '@mui/material/List';
 import ListItemButton from '@mui/material/ListItemButton';
 
 import debounce from 'debounce';
+import deepEqual from 'fast-deep-equal';
 
 import cdsExecution from '../../middleware/cds-execution';
-import CardList from '../CardList/card-list';
+import CardList, { outcomeOf } from '../CardList/card-list';
 import PatientBanner from '../PatientBanner/patient-banner';
-import styles from './rx-sign.css';
+import styles from './prescribe.css';
 import { createFhirResource } from '../../reducers/medication-reducers';
+import { getServicesByHook, getCardsFromServices } from '../../reducers/helpers/services-filter';
 
 import {
   storeUserMedInput, storeUserChosenMedication,
   storeMedDosageAmount, storeDispenseRequest, storeDate, toggleDate,
-  takeSuggestion, signOrder,
+  takeSuggestion, checkOrder, orderSigned,
 } from '../../actions/medication-sign-actions';
+import { storeUserCondition } from '../../actions/medication-select-actions';
 
 import * as types from '../../actions/action-types';
 
-cdsExecution.registerTriggerHandler('rx-sign/order-sign', {
-  needExplicitTrigger: types.ORDER_SIGN_BUTTON_PRESS,
+/**
+ * Heartcare EHR: the order-sign context for the order on the form
+ */
+export const draftOrderContext = (state) => {
+  const { fhirVersion } = state.fhirServerState;
+  const resource = createFhirResource(
+    fhirVersion,
+    state.patientState.currentPatient.id,
+    state.medicationState,
+    state.patientState.currentPatient.conditionsResources,
+  );
+  return {
+    draftOrders: {
+      resourceType: 'Bundle',
+      entry: [{ resource }],
+    },
+  };
+};
+
+// Heartcare EHR: nothing is sent while the order is typed. The Check order button sends it (order-sign).
+cdsExecution.registerTriggerHandler('prescribe/order-sign', {
+  needExplicitTrigger: types.CHECK_ORDER_BUTTON_PRESS,
   onSystemActions: () => { },
   onMessage: () => { },
-  generateContext: (state) => {
-    const { fhirVersion } = state.fhirServerState;
-    const resource = createFhirResource(fhirVersion, state.patientState.currentPatient.id, state.medicationState);
-
-    return {
-      draftOrders: {
-        resourceType: 'Bundle',
-        entry: [{ resource }],
-      },
-    };
-  },
+  generateContext: draftOrderContext,
 });
+
+const URGENT = ['warning', 'critical'];
+
+const FREQUENCY_LABEL = {
+  daily: 'daily',
+  bid: 'twice daily',
+  tid: 'three times daily',
+  qid: 'four times daily',
+};
+
+/**
+ * Heartcare EHR: where the order stands. It can be signed once it was checked as it is now and
+ * every warning or critical card was followed or dismissed.
+ */
+export const reviewOrder = (state) => {
+  const urls = Object.keys(getServicesByHook('order-sign', state.cdsServicesState.configuredServices));
+  const { exchanges = {}, pending = {}, cardOutcomes = {} } = state.serviceExchangeState;
+  const med = state.medicationState;
+  const hasMedication = Boolean(med.decisions.prescribable && med.medListPhase === 'done');
+  const answered = urls.filter((url) => exchanges[url]);
+  const checked = answered.length > 0;
+  const isPending = urls.some((url) => pending[url]);
+  const draft = checked ? draftOrderContext(state).draftOrders : null;
+  const stale = checked && answered.some((url) => {
+    const { request } = exchanges[url];
+    return !deepEqual(request && request.context && request.context.draftOrders, draft);
+  });
+  const failed = answered.filter((url) => exchanges[url].responseStatus !== 200);
+  const { cards } = getCardsFromServices(state, answered);
+  const unhandled = cards.filter((c) => URGENT.includes(c.indicator) && !outcomeOf(c, cardOutcomes));
+  const noService = urls.length === 0;
+  const canSign = hasMedication && !isPending
+    && (noService || (checked && !stale && unhandled.length === 0));
+  return {
+    urls, hasMedication, checked, isPending, stale, failed, cards, unhandled, noService, canSign,
+  };
+};
+
+/**
+ * One line telling the doctor what is left to do before signing
+ */
+export const orderStatus = (review) => {
+  if (!review.hasMedication) {
+    return { tone: 'muted', text: 'Choose a medication to start an order.' };
+  }
+  if (review.noService) {
+    return { tone: 'muted', text: 'No CDS Service checks orders. You can sign the order.' };
+  }
+  if (review.isPending) {
+    return { tone: 'muted', text: 'Checking the order\u2026' };
+  }
+  if (!review.checked) {
+    return { tone: 'muted', text: 'Not checked yet. Press Check order to send it to the CDS Service.' };
+  }
+  if (review.stale) {
+    return { tone: 'todo', text: 'The order changed. Check it again before signing.' };
+  }
+  const n = review.unhandled.length;
+  if (n > 0) {
+    return {
+      tone: 'todo',
+      text: `${n} ${n === 1 ? 'warning' : 'warnings'} to handle before signing: follow the suggestion or dismiss with a reason.`,
+    };
+  }
+  if (review.failed.length) {
+    return { tone: 'todo', text: 'The CDS Service could not check this order. You can still sign it.' };
+  }
+  if (review.cards.some((c) => URGENT.includes(c.indicator))) {
+    return { tone: 'ok', text: 'All warnings handled. You can sign the order.' };
+  }
+  return { tone: 'ok', text: 'No warnings for this order. You can sign it.' };
+};
 
 const propTypes = {
   /**
@@ -105,9 +191,25 @@ const propTypes = {
      */
   toggleEnabledDate: PropTypes.func.isRequired,
   /**
-     * Function to signal the selected service to be called
+     * Function to signal a chosen condition
      */
-  signOrder: PropTypes.func.isRequired,
+  chooseCondition: PropTypes.func.isRequired,
+  /**
+     * Where the order stands (see reviewOrder)
+     */
+  review: PropTypes.object.isRequired,
+  /**
+     * Outcomes recorded for cards (url -> uuid -> { outcome, reason })
+     */
+  cardOutcomes: PropTypes.object,
+  /**
+     * Send the order to the CDS Service (order-sign)
+     */
+  checkOrder: PropTypes.func.isRequired,
+  /**
+     * Record the order as signed and clear the form
+     */
+  orderSigned: PropTypes.func.isRequired,
   /**
      * Function callback to take a specific suggestion from a card
      */
@@ -115,10 +217,11 @@ const propTypes = {
 };
 
 /**
- * Left-hand side on the mock-EHR view that displays the cards and relevant UI for the order-select hook.
- * The services are not called until a medication is chosen, or a change in prescription is made
+ * Heartcare EHR: the prescribing screen (Rx View and Rx Sign merged). The order goes to the CDS Service
+ * only when Check order is pressed. Its cards show as a compact list, and Sign order stays locked until
+ * every warning or critical card has been followed or dismissed with a reason.
  */
-export class RxSign extends Component {
+export class Prescribe extends Component {
   constructor(props) {
     super(props);
 
@@ -157,6 +260,10 @@ export class RxSign extends Component {
         enabled: true,
         value: undefined,
       },
+      /**
+         * Confirmation shown after the last signed order
+         */
+      signedMessage: '',
     };
 
     this.changeMedicationInput = this.changeMedicationInput.bind(this);
@@ -168,6 +275,7 @@ export class RxSign extends Component {
     this.selectEndDate = this.selectEndDate.bind(this);
     this.toggleEnabledDate = this.toggleEnabledDate.bind(this);
     this.signOrder = this.signOrder.bind(this);
+    this.checkOrder = this.checkOrder.bind(this);
 
     // Create debounced version of the medication input handler
     this.debouncedMedicationInput = debounce((value) => {
@@ -217,7 +325,7 @@ export class RxSign extends Component {
 
   changeMedicationInput(event) {
     const { value } = event.target;
-    this.setState({ value });
+    this.setState({ value, signedMessage: '' });
     this.debouncedMedicationInput(value);
   }
 
@@ -277,8 +385,59 @@ export class RxSign extends Component {
     this.props.toggleEnabledDate(range);
   }
 
-  signOrder(event) {
-    this.props.signOrder(event);
+  checkOrder() {
+    this.setState({ signedMessage: '' });
+    this.props.checkOrder();
+  }
+
+  signOrder() {
+    const { review, cardOutcomes } = this.props;
+    if (!review.canSign) {
+      return;
+    }
+    const med = this.props.prescription;
+    const { number, frequency } = this.props.medicationInstructions;
+    const supply = this.props.dispenseRequest.supplyDuration;
+    const overridden = review.cards
+      .map((c) => ({ card: c, outcome: outcomeOf(c, cardOutcomes) }))
+      .filter(({ outcome }) => outcome && outcome.outcome === 'overridden');
+    let message = `Order signed: ${med ? med.name : 'medication'}, ${number} per dose, ${FREQUENCY_LABEL[frequency] || frequency}, ${supply} days supply.`;
+    if (overridden.length) {
+      message += ` Warnings dismissed: ${overridden.map(({ card, outcome }) => (
+        outcome.reason ? `${card.summary} (${outcome.reason})` : card.summary
+      )).join('; ')}.`;
+    }
+    this.setState({ signedMessage: message });
+    this.props.orderSigned(review.urls);
+  }
+
+  renderDecisionSupport() {
+    const { review } = this.props;
+    if (!review.checked) {
+      return (
+        <div className={styles.placeholder}>
+          {review.isPending
+            ? 'Checking the order\u2026'
+            : 'No cards yet. The order goes to the CDS Service only when you press Check order.'}
+        </div>
+      );
+    }
+    let note = null;
+    if (review.stale) {
+      note = review.hasMedication
+        ? 'The order changed after the last check. Press Check order again for current cards.'
+        : 'The order has no medication now. These cards were for the previous order.';
+    } else if (review.failed.length) {
+      note = 'The CDS Service could not check this order. See the CDS Developer Panel for details.';
+    }
+    return (
+      <div>
+        {note && <div className={styles.note} role="status">{note}</div>}
+        <div className={cx(review.stale && styles.stale)}>
+          <CardList takeSuggestion={this.props.takeSuggestion} keepHandled />
+        </div>
+      </div>
+    );
   }
 
   /**
@@ -300,12 +459,14 @@ export class RxSign extends Component {
   render() {
     const isHalfView = this.props.isContextVisible ? styles['half-view'] : '';
     const medicationArray = this.props.medications;
+    const { review } = this.props;
+    const status = orderStatus(review);
 
     return (
-      <div className={cx(styles['rx-sign'], isHalfView)}>
-        <h1 className={styles['view-title']}>Rx Sign</h1>
+      <div className={cx(styles.prescribe, isHalfView)}>
+        <h1 className={styles['view-title']}>Prescribe</h1>
         <PatientBanner />
-        <form>
+        <form onSubmit={(e) => e.preventDefault()}>
           <FormControl fullWidth margin="normal" className={styles['condition-select']}>
             <FormLabel>Treating</FormLabel>
             <Select
@@ -399,24 +560,39 @@ export class RxSign extends Component {
               </FormControl>
             </LocalizationProvider>
           </div>
-          <div>
-            <MuiButton
-              variant="contained"
-              size="large"
-              onClick={this.signOrder}
-              sx={{ mt: 3 }}
-            >
-              Sign Order
-            </MuiButton>
-          </div>
         </form>
-        <CardList takeSuggestion={this.props.takeSuggestion} />
+        <div className={styles['order-actions']}>
+          <MuiButton
+            variant="outlined"
+            size="large"
+            onClick={this.checkOrder}
+            disabled={!review.hasMedication || review.isPending}
+          >
+            {review.isPending ? 'Checking\u2026' : 'Check order'}
+          </MuiButton>
+          <MuiButton
+            variant="contained"
+            size="large"
+            onClick={this.signOrder}
+            disabled={!review.canSign}
+          >
+            Sign order
+          </MuiButton>
+          <span className={cx(styles.status, styles[`status-${status.tone}`])} role="status">{status.text}</span>
+        </div>
+        {this.state.signedMessage && (
+          <Alert severity="success" onClose={() => this.setState({ signedMessage: '' })} sx={{ mb: 2 }}>
+            {this.state.signedMessage}
+          </Alert>
+        )}
+        <h2 className={styles['cards-title']}>Decision support</h2>
+        {this.renderDecisionSupport()}
       </div>
     );
   }
 }
 
-RxSign.propTypes = propTypes;
+Prescribe.propTypes = propTypes;
 
 const mapStateToProps = (state) => ({
   isContextVisible: state.hookState.isContextVisible,
@@ -427,6 +603,8 @@ const mapStateToProps = (state) => ({
   dispenseRequest: state.medicationState.dispenseRequest,
   prescriptionDates: state.medicationState.prescriptionDates,
   userInput: state.medicationState.userInput,
+  review: reviewOrder(state),
+  cardOutcomes: state.serviceExchangeState.cardOutcomes || {},
 });
 
 const mapDispatchToProps = (dispatch) => (
@@ -449,8 +627,14 @@ const mapDispatchToProps = (dispatch) => (
     toggleEnabledDate: (range) => {
       dispatch(toggleDate(range));
     },
-    signOrder: (event) => {
-      dispatch(signOrder(event));
+    chooseCondition: (condition) => {
+      dispatch(storeUserCondition(condition));
+    },
+    checkOrder: () => {
+      dispatch(checkOrder());
+    },
+    orderSigned: (serviceUrls) => {
+      dispatch(orderSigned(serviceUrls));
     },
     takeSuggestion: (suggestion) => {
       dispatch(takeSuggestion(suggestion));
@@ -458,4 +642,4 @@ const mapDispatchToProps = (dispatch) => (
   }
 );
 
-export default connect(mapStateToProps, mapDispatchToProps)(RxSign);
+export default connect(mapStateToProps, mapDispatchToProps)(Prescribe);

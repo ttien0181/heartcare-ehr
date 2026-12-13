@@ -153,6 +153,10 @@ export class Header extends Component {
     // If the current view tab is being clicked, re-invoke the configured services on this hook.
     // Otherwise, set the new hook/view.
     if (this.props.hook === hook && this.props.screen === screen) {
+      // Heartcare EHR: on Prescribe, only the Check order button sends the order
+      if (screen === 'prescribe') {
+        return;
+      }
       this.props.dispatch({ type: 'EXPLICIT_HOOK_TRIGGER' });
 
       // TODO cut this logic out and use generic handers as for pama
@@ -296,8 +300,7 @@ export class Header extends Component {
                 <div className={styles['nav-tabs']}>
                   <div className={styles['nav-container']}>
                     <button className={this.getNavClasses('patient-view')} onClick={() => this.switchHook('patient-view')}>Patient View</button>
-                    <button className={this.getNavClasses('rx-view')} onClick={() => this.switchHook('order-select', 'rx-view')}>Rx View</button>
-                    <button className={this.getNavClasses('rx-sign')} onClick={() => this.switchHook('order-sign', 'rx-sign')}>Rx Sign</button>
+                    <button className={this.getNavClasses('prescribe')} onClick={() => this.switchHook('order-sign', 'prescribe')}>Prescribe</button>
                   </div>
                 </div>
               </Box>

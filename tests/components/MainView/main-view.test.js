@@ -87,6 +87,7 @@ describe('MainView component', () => {
         decisions: { prescribable: null },
         medListPhase: 'begin',
         medicationInstructions: { number: '1', frequency: 'daily' },
+        dispenseRequest: { supplyDuration: 30 },
         prescriptionDates: {
           start: { enabled: true, value: undefined },
           end: { enabled: true, value: undefined },
@@ -171,14 +172,14 @@ describe('MainView component', () => {
 
   it('renders the med prescribe view if hook is not patient view', async () => {
     storeState = getFullStoreState({
-      hookState: { currentHook: 'order-select', currentScreen: 'rx-view', isLoadingData: false, isContextVisible: true },
+      hookState: { currentHook: 'order-sign', currentScreen: 'prescribe', isLoadingData: false, isContextVisible: true },
     });
     mockStore = mockStoreWrapper(storeState);
     let container;
     await act(async () => {
       ({ container } = renderComponent());
     });
-    expect(container.querySelector('.rx-view')).toBeTruthy();
+    expect(container.querySelector('.prescribe')).toBeTruthy();
   });
 
   it('only renders the loading component if loading status is active', async () => {
@@ -211,7 +212,7 @@ describe('MainView component', () => {
       await act(async () => {
         renderComponent();
       });
-      expect(mockStore.getActions()[1]).toEqual(setHook('order-select', 'rx-view'));
+      expect(mockStore.getActions()[1]).toEqual(setHook('order-sign', 'prescribe'));
     });
 
     it('calls a function to set the hook status on state on mount to patient-view if no persisted hook value present on localStorage', async () => {
@@ -243,7 +244,7 @@ describe('MainView component', () => {
       await act(async () => {
         renderComponent();
       });
-      expect(mockStore.getActions()[1]).toEqual(setHook('order-select', 'rx-view'));
+      expect(mockStore.getActions()[1]).toEqual(setHook('order-sign', 'prescribe'));
     });
 
     it('sets stored local storage hook for unsupported hooks in the URL param', async () => {
@@ -255,7 +256,7 @@ describe('MainView component', () => {
       await act(async () => {
         renderComponent();
       });
-      expect(mockStore.getActions()[1]).toEqual(setHook('order-select', 'rx-view'));
+      expect(mockStore.getActions()[1]).toEqual(setHook('order-sign', 'prescribe'));
     });
 
     it('calls the discovery endpoints of service discovery URLs in query parameters', async () => {

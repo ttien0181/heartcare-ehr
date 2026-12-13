@@ -91,7 +91,7 @@ describe('Header component', () => {
             enabled: true,
           },
           [`${mockMedService}`]: {
-            hook: 'order-select',
+            hook: 'order-sign',
             enabled: true,
           },
         },
@@ -121,7 +121,7 @@ describe('Header component', () => {
       expect(container.querySelector('.active-link').textContent).toEqual('Patient View');
       const allNavLinks = container.querySelectorAll('.nav-links');
       const nonActiveLinks = Array.from(allNavLinks).filter(el => !el.classList.contains('active-link'));
-      expect(nonActiveLinks[0].textContent).toEqual('Rx View');
+      expect(nonActiveLinks[0].textContent).toEqual('Prescribe');
     });
 
     it('dispatches to switch hooks in app state if another view tab is clicked', () => {
@@ -129,7 +129,7 @@ describe('Header component', () => {
       const allNavLinks = container.querySelectorAll('.nav-links');
       const nonActiveLinks = Array.from(allNavLinks).filter(el => !el.classList.contains('active-link'));
       fireEvent.click(nonActiveLinks[0]);
-      const medHookAction = { type: types.SET_HOOK, hook: 'order-select', screen: 'rx-view'};
+      const medHookAction = { type: types.SET_HOOK, hook: 'order-sign', screen: 'prescribe'};
       expect(mockStore.getActions()).toEqual([medHookAction]);
     });
 
@@ -139,26 +139,17 @@ describe('Header component', () => {
       expect(mockExchange).toHaveBeenCalledWith(expect.anything(), expect.anything(), mockPatientService);
     });
 
-    it('does not call services on order-select if no medication is chosen yet', () => {
-      storeState.hookState.currentHook = 'order-select';
-      storeState.hookState.currentScreen = 'rx-view';
-      mockStore = mockStoreWrapper(storeState);
-      mockStoreState = storeState;
-      const { container } = renderComponent();
-      fireEvent.click(container.querySelector('.active-link'));
-      expect(mockExchange).not.toHaveBeenCalled();
-    });
-
-    it('does call services on order-select if a medication has been chosen', () => {
-      storeState.hookState.currentHook = 'order-select';
-      storeState.hookState.currentScreen = 'rx-view';
+    it('does not send the order when the Prescribe tab is clicked again, even with a medication chosen', () => {
+      storeState.hookState.currentHook = 'order-sign';
+      storeState.hookState.currentScreen = 'prescribe';
       storeState.medicationState.decisions.prescribable = 'foo-medicine';
       storeState.medicationState.medListPhase = 'done';
       mockStore = mockStoreWrapper(storeState);
       mockStoreState = storeState;
       const { container } = renderComponent();
       fireEvent.click(container.querySelector('.active-link'));
-      expect(mockExchange).toHaveBeenCalledWith(expect.anything(), expect.anything(), mockMedService);
+      expect(mockExchange).not.toHaveBeenCalled();
+      expect(mockStore.getActions()).toEqual([]);
     });
   });
 

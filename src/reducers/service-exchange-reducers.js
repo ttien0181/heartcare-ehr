@@ -5,6 +5,8 @@ const initialState = {
   exchanges: {},
   launchLinks: {},
   hiddenCards: {},
+  // Heartcare EHR: url -> card uuid -> { outcome, reason }, for cards the user accepted or overrode
+  cardOutcomes: {},
   // Map of url -> true while a CDS POST is in flight. Cleared on completion.
   pending: {},
 };
@@ -30,9 +32,44 @@ const serviceExchangeReducers = (state = initialState, action) => {
               ...state.hiddenCards,
               [action.url]: [],
             },
+            cardOutcomes: {
+              ...state.cardOutcomes,
+              [action.url]: {},
+            },
           };
         }
         break;
+      }
+
+      case types.RECORD_CARD_OUTCOME: {
+        if (!action.serviceUrl || !action.cardUUID) {
+          break;
+        }
+        return {
+          ...state,
+          cardOutcomes: {
+            ...state.cardOutcomes,
+            [action.serviceUrl]: {
+              ...((state.cardOutcomes || {})[action.serviceUrl] || {}),
+              [action.cardUUID]: { outcome: action.outcome, reason: action.reason || '' },
+            },
+          },
+        };
+      }
+
+      // The order was signed: its cards are done with
+      case types.ORDER_SIGNED: {
+        const exchanges = { ...state.exchanges };
+        const hiddenCards = { ...state.hiddenCards };
+        const cardOutcomes = { ...state.cardOutcomes };
+        (action.serviceUrls || []).forEach((url) => {
+          delete exchanges[url];
+          delete hiddenCards[url];
+          delete cardOutcomes[url];
+        });
+        return {
+          ...state, exchanges, hiddenCards, cardOutcomes,
+        };
       }
 
       case types.SERVICE_EXCHANGE_PENDING: {
@@ -96,6 +133,7 @@ const serviceExchangeReducers = (state = initialState, action) => {
           selectedService: '',
           exchanges: {},
           hiddenCards: {},
+          cardOutcomes: {},
           pending: {},
         };
       }
@@ -134,6 +172,7 @@ const serviceExchangeReducers = (state = initialState, action) => {
           selectedService: '',
           exchanges: {},
           hiddenCards: {},
+          cardOutcomes: {},
           pending: {},
         };
       }

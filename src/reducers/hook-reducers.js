@@ -19,17 +19,10 @@ const initialState = {
         },
       },
     },
-    'rx-view': {
+    // Heartcare EHR: one prescribing screen. Nothing is sent while typing; Check order calls order-sign.
+    prescribe: {
       triggerPoints: {
-        'rx-view/order-select': {
-          hook: 'order-select',
-          lastExchangeRound: 0,
-        },
-      },
-    },
-    'rx-sign': {
-      triggerPoints: {
-        'rx-sign/order-sign': {
+        'prescribe/order-sign': {
           hook: 'order-sign',
           lastExchangeRound: 0,
         },

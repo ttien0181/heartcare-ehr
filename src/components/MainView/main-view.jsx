@@ -14,8 +14,7 @@ import retrieveDiscoveryServices from '../../retrieve-data-helpers/discovery-ser
 import styles from './main-view.css';
 import Header from '../Header/header';
 import PatientView from '../PatientView/patient-view';
-import RxView from '../RxView/rx-view';
-import RxSign from '../RxSign/rx-sign';
+import Prescribe from '../Prescribe/prescribe';
 import Pama from '../Pama/pama';
 import ContextView from '../ContextView/context-view';
 import FhirServerEntry from '../FhirServerEntry/fhir-server-entry';
@@ -56,7 +55,7 @@ const propTypes = {
  * When the application loads, this component is responsible mainly for loading the appropriate data into the store, via network calls
  * to grab a FHIR server, patient in context, etc. It is also responsible for ensuring the necessary data the application needs before
  * displaying the UI. This means that it may prompt the user to enter a FHIR server if the default FHIR server is down, and same with
- * the patient ID. Once the appropriate data is loaded and stored, this component renders the appropriate hook component (PatientView or RxView)
+ * the patient ID. Once the appropriate data is loaded and stored, this component renders the appropriate hook component (PatientView or Prescribe)
  * where in those components, calls to CDS services may be made.
  */
 export class MainView extends Component {
@@ -129,11 +128,15 @@ export class MainView extends Component {
     if (validHooks.indexOf(parsedHook) < 0) {
       parsedHook = null;
     }
+    let hook = parsedHook || localStorage.getItem('PERSISTED_hook') || 'patient-view';
+    let screen = parsedScreen || localStorage.getItem('PERSISTED_screen') || 'patient-view';
+    // Heartcare EHR: Rx View and Rx Sign became one Prescribe screen; old links and saved tabs open it
+    if (['rx-view', 'rx-sign', 'prescribe'].includes(screen) || (screen !== 'pama' && hook !== 'patient-view')) {
+      hook = 'order-sign';
+      screen = 'prescribe';
+    }
     // Set the hook in context
-    this.props.setHook(
-      parsedHook || localStorage.getItem('PERSISTED_hook') || 'patient-view',
-      parsedScreen || localStorage.getItem('PERSISTED_screen') || 'patient-view',
-    );
+    this.props.setHook(hook, screen);
 
     // Execute the SMART app launch sequence to grab a FHIR access token and SMART context (if applicable)
     await smartLaunchPromise().catch(async () => {
@@ -232,8 +235,7 @@ export class MainView extends Component {
   render() {
     const hookView = {
       'patient-view': <PatientView />,
-      'rx-view': <RxView />,
-      'rx-sign': <RxSign />,
+      prescribe: <Prescribe />,
       pama: <Pama />,
     }[this.props.screen];
 

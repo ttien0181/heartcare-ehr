@@ -377,6 +377,9 @@ const medicationReducers = (state = initialState, action) => {
               } else if (actions[i].type === 'delete') {
                 return {
                   ...state,
+                  // Heartcare EHR: the drug left the order, so the medication field is emptied too
+                  userInput: '',
+                  filteredPrescribables: [],
                   medListPhase: 'ingredient',
                   options: {
                     ingredient: [],
@@ -401,7 +404,8 @@ const medicationReducers = (state = initialState, action) => {
         return state;
       }
 
-      // Clear medication form state when a new patient is selected
+      // Clear medication form state when a new patient is selected, or once the order is signed
+      case types.ORDER_SIGNED:
       case types.GET_PATIENT_SUCCESS: {
         return {
           ...state,
