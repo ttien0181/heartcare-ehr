@@ -12,13 +12,14 @@ import Divider from '@mui/material/Divider';
 import pickBy from 'lodash/pickBy';
 import forIn from 'lodash/forIn';
 import {
-  IconSettings, IconChevronDown, IconLeft, IconEdit,
+  IconSettings, IconChevronDown,
 } from '../../utils/iconMapping';
 
 import ConfigureServices from '../ConfigureServices/configure-services';
 import ServicesEntry from '../ServicesEntry/services-entry';
 import PatientEntry from '../PatientEntry/patient-entry';
 import FhirServerEntry from '../FhirServerEntry/fhir-server-entry';
+import PatientSwitcher from '../PatientSwitcher/patient-switcher';
 
 import retrievePatient from '../../retrieve-data-helpers/patient-retrieval';
 import retrieveDiscoveryServices from '../../retrieve-data-helpers/discovery-services-retrieval';
@@ -297,7 +298,6 @@ export class Header extends Component {
                     <button className={this.getNavClasses('patient-view')} onClick={() => this.switchHook('patient-view')}>Patient View</button>
                     <button className={this.getNavClasses('rx-view')} onClick={() => this.switchHook('order-select', 'rx-view')}>Rx View</button>
                     <button className={this.getNavClasses('rx-sign')} onClick={() => this.switchHook('order-sign', 'rx-sign')}>Rx Sign</button>
-                    <button className={this.getNavClasses('pama')} onClick={() => this.switchHook('order-select', 'pama')}>PAMA Imaging</button>
                   </div>
                 </div>
               </Box>
@@ -305,13 +305,8 @@ export class Header extends Component {
 
             {this.props.isCardDemoView && <Box sx={{ flexGrow: 1 }} />}
 
-            {/* Card Demo toggle button */}
-            <IconButton
-              onClick={this.props.toggleCardDemoView}
-              sx={{ color: 'white', mr: 1 }}
-            >
-              {this.props.isCardDemoView ? <IconLeft /> : <IconEdit />}
-            </IconButton>
+            {/* Heartcare EHR: the PAMA Imaging tab and the Card Demo button are left out (not used by the heart failure demo) */}
+            <PatientSwitcher />
 
             {/* Settings gear icon */}
             <IconButton

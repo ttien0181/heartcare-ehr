@@ -81,9 +81,9 @@ describe('PatientView component', () => {
     };
     mockStore = mockStoreWrapper(storeState);
     const { container } = renderComponent();
+    // Heartcare EHR: the summary shows the placeholder name and leaves out facts that are not there
     expect(container.textContent).toContain('Missing Name');
-    expect(container.textContent).toContain('Missing DOB');
-    expect(container.textContent).toContain('Missing Patient ID');
+    expect(container.textContent).not.toContain('DOB');
   });
 
   it('hides the view beyond the context toggle if context view status is set to false', () => {

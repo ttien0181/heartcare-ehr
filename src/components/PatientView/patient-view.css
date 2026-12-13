@@ -8,6 +8,13 @@
   width: 100%;
 }
 
+/* Heartcare EHR: with the CDS Developer Panel collapsed, leave room for its side tab at the right edge */
+@media (min-width: 976px) {
+  .patient-view:not(.half-view) {
+    padding-right: 64px;
+  }
+}
+
 .half-view {
   width: 50%;
 }
@@ -19,6 +26,12 @@
   letter-spacing: -0.025em;
   color: #384E77; /* $color-primary */
   border-bottom: 2px solid #eee;
+}
+
+.cards-title {
+  margin: 0 0 8px;
+  font-size: 1.1em;
+  color: #384E77; /* $color-primary */
 }
 
 .patient-data-text {

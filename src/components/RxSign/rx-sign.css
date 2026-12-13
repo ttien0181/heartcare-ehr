@@ -7,6 +7,13 @@
     width: 100%;
 }
 
+/* Heartcare EHR: with the CDS Developer Panel collapsed, leave room for its side tab at the right edge */
+@media (min-width: 976px) {
+  .rx-sign:not(.half-view) {
+    padding-right: 64px;
+  }
+}
+
 .half-view {
     width: 50%;
 }

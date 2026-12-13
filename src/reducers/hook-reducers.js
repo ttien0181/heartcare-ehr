@@ -6,7 +6,8 @@ const initialState = {
   currentHook: 'patient-view',
   currentScreen: 'patient-view',
   isLoadingData: false,
-  isContextVisible: true,
+  // Heartcare EHR: the CDS Developer Panel starts collapsed; its side tab opens it
+  isContextVisible: false,
   triggerCount: 0,
   apps: [],
   screens: {

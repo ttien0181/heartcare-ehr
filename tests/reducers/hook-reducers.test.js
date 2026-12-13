@@ -9,7 +9,7 @@ describe('Hook Reducer', () => {
       apps: [],
       currentHook: 'patient-view',
       isLoadingData: false,
-      isContextVisible: true,
+      isContextVisible: false,
     };
   });
 
@@ -55,7 +55,8 @@ describe('Hook Reducer', () => {
     it('should handle the SET_CONTEXT_VISIBILITY action accordingly', () => {
       const action = {
         type: types.SET_CONTEXT_VISIBILITY,
-        isContextVisible: false,
+        // The action toggles the panel; it starts collapsed, so the first toggle opens it
+        isContextVisible: true,
       };
 
       const newState = Object.assign({}, state, { isContextVisible: action.isContextVisible});

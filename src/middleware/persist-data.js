@@ -20,6 +20,12 @@ export const persistFhirServer = (store) => (next) => (action) => {
 export const persistPatient = (store) => (next) => (action) => {
   if (action.type === 'GET_PATIENT_SUCCESS') {
     localStorage.setItem('PERSISTED_patientId', action.patient.id);
+    // Heartcare EHR: a patientId in the address wins over the saved one on reload, so keep it in step
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('patientId') && url.searchParams.get('patientId') !== action.patient.id) {
+      url.searchParams.set('patientId', action.patient.id);
+      window.history.replaceState(window.history.state, '', url.toString());
+    }
   }
   return next(action);
 };

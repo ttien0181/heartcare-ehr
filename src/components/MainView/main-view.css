@@ -22,3 +22,18 @@
     height: auto;
   }
 }
+
+/* Heartcare EHR: loading screen with a note when start-up is slow */
+.loading-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  max-width: 420px;
+  text-align: center;
+}
+
+.loading-note {
+  font-size: 1rem;
+  line-height: 1.5;
+}

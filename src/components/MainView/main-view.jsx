@@ -3,6 +3,7 @@ import PropTypes from 'prop-types';
 import { connect } from 'react-redux';
 import Backdrop from '@mui/material/Backdrop';
 import CircularProgress from '@mui/material/CircularProgress';
+import Typography from '@mui/material/Typography';
 import queryString from 'query-string';
 
 import smartLaunchPromise from '../../retrieve-data-helpers/smart-launch';
@@ -22,6 +23,9 @@ import PatientEntry from '../PatientEntry/patient-entry';
 import CardDemo from '../CardDemo/card-demo';
 import { setLoadingStatus } from '../../actions/ui-actions';
 import { setHook } from '../../actions/hook-actions';
+
+// Heartcare EHR: after this long, the loading screen explains the wait (see isSlowStart)
+const SLOW_START_MS = 4000;
 
 const propTypes = {
   /**
@@ -92,6 +96,11 @@ export class MainView extends Component {
        * for proper CDS Hooks workflow.
        */
       patientPromptHold: null,
+      /**
+       * Heartcare EHR: set when start-up takes longer than a few seconds, which is almost always the CDS Service on
+       * Render's free plan waking up. The loading screen then says so instead of showing a bare spinner.
+       */
+      isSlowStart: false,
     };
 
     this.closeFhirServerPrompt = this.closeFhirServerPrompt.bind(this);
@@ -113,6 +122,7 @@ export class MainView extends Component {
   async componentDidMount() {
     // Set the loading spinner face-up
     this.props.setLoadingStatus(true);
+    this.slowStartTimer = setTimeout(() => this.setState({ isSlowStart: true }), SLOW_START_MS);
     const validHooks = ['patient-view', 'order-select', 'order-sign'];
     let parsedHook = this.getQueryParam('hook');
     const parsedScreen = this.getQueryParam('screen');
@@ -191,6 +201,12 @@ export class MainView extends Component {
 
     // Remove the loading indicator from the UI and display rendered components
     this.props.setLoadingStatus(false);
+    clearTimeout(this.slowStartTimer);
+    this.setState({ isSlowStart: false });
+  }
+
+  componentWillUnmount() {
+    clearTimeout(this.slowStartTimer);
   }
 
   /**
@@ -238,7 +254,15 @@ export class MainView extends Component {
           sx={{ color: '#fff', zIndex: (theme) => theme.zIndex.drawer + 1 }}
           open={this.props.isLoadingData}
         >
-          <CircularProgress color="inherit" />
+          <div className={styles['loading-box']}>
+            <CircularProgress color="inherit" />
+            {this.state.isSlowStart && (
+              <Typography component="p" className={styles['loading-note']}>
+                Connecting to the Heartcare CDS Service. It runs on a free server that sleeps when idle,
+                so the first visit can take up to a minute.
+              </Typography>
+            )}
+          </div>
         </Backdrop>
         {this.state.fhirServerPrompt ? (
           <FhirServerEntry

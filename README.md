@@ -22,6 +22,15 @@ Changes from the upstream sandbox:
   that issuer in its `trusted_issuers.yaml`. As in the upstream sandbox, the private key is in the repository: this is
   a demo tool, not a production EHR.
 - The header says "Heartcare EHR" and the FHIR DSTU2 banner is gone. CI builds and tests only; Vercel deploys.
+- Patient View shows a chart summary above the cards: problems with NYHA class and signs recorded as absent,
+  active medications with doses, and the newest result for each test with its date
+  (`src/components/PatientSummary/`, `src/utils/patient-summary-data.js`). It is read from the FHIR server.
+- The header has a patient list with each demo case's description (`src/components/PatientSwitcher/`). On phones it
+  is hidden; Change Patient in the gear menu does the same.
+- The CDS Developer Panel starts collapsed; its side tab opens it.
+- The PAMA Imaging tab and the Card Demo button are not shown.
+- When start-up takes more than a few seconds, the loading screen says the CDS Service may be waking up
+  (Render's free plan sleeps when idle).
 
 ## Deploy on Vercel
 
