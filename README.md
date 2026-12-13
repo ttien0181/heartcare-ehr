@@ -39,6 +39,13 @@ Changes from the upstream sandbox:
   dismissed with a reason; info cards do not lock it. Changing the order after a check asks for a new check. If the
   CDS Service does not answer, the order can still be signed. Signing shows a confirmation that names the warnings
   dismissed and clears the form. The EHR no longer calls `order-select`.
+- Following a suggestion or dismissing a card shows a notice at the bottom left that says what was done, with Undo,
+  on both tabs (`src/components/FeedbackToast/`). The card stays in the list with its mark. The feedback goes to
+  the CDS Service only when the notice ends after 10 seconds or is closed, or earlier when the next card is handled,
+  the order is checked or signed, the tab or patient changes, or the page closes (`src/middleware/card-feedback.js`).
+  Undo drops the feedback, so nothing is sent, and takes the mark off the card.
+- Suggestions are a demo: they do not change the chart or the order, and the notice says so. The one exception is
+  a suggestion that deletes the drug being ordered on Prescribe; it clears the order, and Undo puts the drug back.
 - On Prescribe, Treating lists only the patient's conditions that are present: signs recorded as absent (refuted),
   entries in error and resolved conditions are left out. Medication adds the heart failure tablets missing from the
   upstream RxNorm list (sacubitril/valsartan, ivabradine 5 mg, bisoprolol 1.25 mg) with the codes the CDS Service

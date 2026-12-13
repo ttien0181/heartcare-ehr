@@ -424,7 +424,7 @@ export class Prescribe extends Component {
       <div>
         {note && <div className={styles.note} role="status">{note}</div>}
         <div className={cx(review.stale && styles.stale)}>
-          <CardList takeSuggestion={this.props.takeSuggestion} keepHandled />
+          <CardList takeSuggestion={this.props.takeSuggestion} orderEntry />
         </div>
       </div>
     );

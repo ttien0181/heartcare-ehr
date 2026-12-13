@@ -58,6 +58,31 @@ export function recordCardOutcome({
   };
 }
 
+let feedbackCounter = 0;
+
+/**
+ * Heartcare EHR: the user accepted or dismissed a card. The card is marked at once; the feedback for the CDS Service
+ * waits behind an Undo notice (see middleware/card-feedback.js).
+ * @param {*} item - { serviceUrl, cardUUID, outcome, reason, feedback, message, restoreDraft }
+ */
+export function queueCardFeedback(item) {
+  feedbackCounter += 1;
+  return {
+    type: types.QUEUE_CARD_FEEDBACK,
+    item: { ...item, id: feedbackCounter },
+  };
+}
+
+/** Send the waiting feedback now (the notice timed out or was closed) */
+export function commitCardFeedback(id) {
+  return { type: types.COMMIT_CARD_FEEDBACK, id };
+}
+
+/** Take back the last accept or dismiss: nothing is sent, the card and the order are as before */
+export function undoCardFeedback(id) {
+  return { type: types.UNDO_CARD_FEEDBACK, id };
+}
+
 export const createExchangeRound = (
   exchangeRound,
   currentScreen,

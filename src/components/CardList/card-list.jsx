@@ -5,7 +5,6 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeRaw from 'rehype-raw';
 import cx from 'classnames';
-import axios from 'axios';
 
 import Typography from '@mui/material/Typography';
 import MuiButton from '@mui/material/Button';
@@ -16,7 +15,6 @@ import CircularProgress from '@mui/material/CircularProgress';
 import LinearProgress from '@mui/material/LinearProgress';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
-import generateJWT from '../../retrieve-data-helpers/jwt-generator';
 
 import styles from './card-list.css';
 import {
@@ -25,7 +23,8 @@ import {
 } from '../../reducers/helpers/services-filter';
 
 import store from '../../store/store';
-import { dismissCard, recordCardOutcome } from '../../actions/service-exchange-actions';
+import { queueCardFeedback } from '../../actions/service-exchange-actions';
+import { removesDraftOrder, draftSnapshot } from '../../reducers/medication-reducers';
 
 const propTypes = {
   /**
@@ -60,10 +59,10 @@ const propTypes = {
    */
   cardOutcomes: PropTypes.object,
   /**
-   * Heartcare EHR: keep a dismissed card in the list, marked as overridden, instead of hiding it.
-   * The Prescribe screen uses this so the doctor sees which warnings were handled before signing.
+   * Heartcare EHR: the list is on the order entry screen (Prescribe). There a suggestion that takes the drug being
+   * ordered out of the order really does so (and Undo puts it back); elsewhere suggestions only record the choice.
    */
-  keepHandled: PropTypes.bool,
+  orderEntry: PropTypes.bool,
   /**
    * Heartcare EHR: the list sits in a narrow column; the open card uses the whole width
    */
@@ -82,6 +81,14 @@ const INDICATOR_LABEL = {
   warning: 'Warning',
   critical: 'Critical',
   error: 'Error',
+};
+
+/**
+ * A card summary cut to fit in the Undo notice
+ */
+const shorten = (text, max = 70) => {
+  const t = String(text || '');
+  return t.length > max ? `${t.slice(0, max - 1)}\u2026` : t;
 };
 
 /**
@@ -148,90 +155,76 @@ export class CardList extends Component {
   }
 
   /**
-   * Take a suggestion from a CDS service based on action on from a card. Also pings the feedback
-   * endpoint of the CDS service to notify that a suggestion was taken.
+   * Heartcare EHR: accept a card's suggestion. The card is marked as accepted at once; the feedback to the CDS
+   * Service waits 10 seconds behind an Undo notice (FeedbackToast). Only on Prescribe, and only a suggestion that
+   * takes the ordered drug out of the order, changes anything in the EHR; Undo then puts the drug back.
    * @param {*} suggestion - CDS service-defined suggestion to take based on CDS Hooks specification
-   * @param {*} cardUUID - UUID of the card containing the suggestion
-   * @param {*} serviceUrl - CDS service endpoint URL
+   * @param {*} card - The card holding the suggestion (uuid, summary, serviceUrl)
    */
-  takeSuggestion(suggestion, cardUUID, serviceUrl) {
-    if (!this.props.isDemoCard) {
-      if (suggestion.label) {
-        if (suggestion.uuid && cardUUID) {
-          const cardFeedback = {
-            card: cardUUID,
-            outcome: 'accepted',
-            acceptedSuggestions: [
-              {
-                id: suggestion.uuid,
-              },
-            ],
-            outcomeTimestamp: new Date().toISOString(),
-          };
-
-          this.sendFeedback(serviceUrl, cardFeedback);
-        }
-        if (cardUUID) {
-          store.dispatch(recordCardOutcome({ serviceUrl, cardUUID, outcome: 'accepted' }));
-        }
-
-        this.props.takeSuggestion(suggestion);
-      } else {
-        console.error('There was no label on this suggestion', suggestion);
-      }
-    }
-  }
-
-  dismissCard(serviceUrl, cardUUID, reason) {
+  takeSuggestion(suggestion, card) {
     if (this.props.isDemoCard) {
       return;
     }
+    if (!suggestion.label) {
+      console.error('There was no label on this suggestion', suggestion);
+      return;
+    }
+    const removes = this.props.orderEntry && removesDraftOrder(suggestion);
+    const medication = store.getState().medicationState;
+    const ordered = removes && medication && medication.decisions && medication.decisions.prescribable;
+    if (card.uuid) {
+      const feedback = {
+        card: card.uuid,
+        outcome: 'accepted',
+        outcomeTimestamp: new Date().toISOString(),
+      };
+      if (suggestion.uuid) {
+        feedback.acceptedSuggestions = [{ id: suggestion.uuid }];
+      }
+      store.dispatch(queueCardFeedback({
+        serviceUrl: card.serviceUrl,
+        cardUUID: card.uuid,
+        outcome: 'accepted',
+        reason: '',
+        feedback,
+        message: ordered
+          ? `Removed ${ordered.name} from the order.`
+          : `Accepted "${shorten(card.summary)}". Demo only: the chart and the order are not changed.`,
+        restoreDraft: ordered ? draftSnapshot(medication) : null,
+      }));
+    }
+    this.props.takeSuggestion(suggestion);
+  }
 
-    const cardFeedback = {
-      card: cardUUID,
+  /**
+   * Heartcare EHR: dismiss a card, with an override reason if one was chosen. The card stays in the list, marked as
+   * dismissed; the feedback waits 10 seconds behind an Undo notice.
+   */
+  dismissCard(card, reason) {
+    if (this.props.isDemoCard || !card.uuid) {
+      return;
+    }
+    const feedback = {
+      card: card.uuid,
       outcome: 'overridden',
       outcomeTimestamp: new Date().toISOString(),
     };
-
     if (reason && reason.code) {
-      cardFeedback.overrideReason = {
-        reason: {
-          code: reason.code,
-        },
-      };
-
+      feedback.overrideReason = { reason: { code: reason.code } };
       if (reason.system) {
-        cardFeedback.overrideReason.reason.system = reason.system;
+        feedback.overrideReason.reason.system = reason.system;
       }
     }
-
-    this.sendFeedback(serviceUrl, cardFeedback);
-
-    store.dispatch(recordCardOutcome({
-      serviceUrl, cardUUID, outcome: 'overridden', reason: (reason && reason.display) || '',
+    const display = (reason && reason.display) || '';
+    store.dispatch(queueCardFeedback({
+      serviceUrl: card.serviceUrl,
+      cardUUID: card.uuid,
+      outcome: 'overridden',
+      reason: display,
+      feedback,
+      message: `Dismissed "${shorten(card.summary)}"${display ? ` (${display})` : ''}.`,
+      restoreDraft: null,
     }));
-    if (!this.props.keepHandled) {
-      store.dispatch(dismissCard({ serviceUrl, cardUUID }));
-    }
-  }
-
-  sendFeedback(serviceUrl, cardFeedback) {
-    const feedbackEndpoint = `${serviceUrl}/feedback`;
-    const signedPrivateJWT = generateJWT(feedbackEndpoint);
-
-    axios({
-      method: 'POST',
-      url: feedbackEndpoint,
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${signedPrivateJWT}`,
-      },
-      data: {
-        feedback: [
-          cardFeedback,
-        ],
-      },
-    });
   }
 
   /**
@@ -384,7 +377,7 @@ export class CardList extends Component {
           <MuiButton
             key={ind}
             size="small"
-            onClick={() => this.takeSuggestion(item, card.uuid, card.serviceUrl)}
+            onClick={() => this.takeSuggestion(item, card)}
             variant="contained"
             disabled={Boolean(outcome)}
           >
@@ -457,7 +450,7 @@ export class CardList extends Component {
                   <MenuItem
                     key={idx}
                     onClick={() => {
-                      this.dismissCard(card.serviceUrl, card.uuid, reason);
+                      this.dismissCard(card, reason);
                       this.handleDismissMenuClose();
                     }}
                   >
@@ -474,7 +467,7 @@ export class CardList extends Component {
                 size="small"
                 title="Dismiss Card"
                 onClick={() => {
-                  this.dismissCard(card.serviceUrl, card.uuid);
+                  this.dismissCard(card);
                 }}
                 variant="outlined"
               >

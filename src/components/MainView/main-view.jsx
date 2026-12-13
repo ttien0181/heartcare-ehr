@@ -15,6 +15,7 @@ import styles from './main-view.css';
 import Header from '../Header/header';
 import PatientView from '../PatientView/patient-view';
 import Prescribe from '../Prescribe/prescribe';
+import FeedbackToast from '../FeedbackToast/feedback-toast';
 import Pama from '../Pama/pama';
 import ContextView from '../ContextView/context-view';
 import FhirServerEntry from '../FhirServerEntry/fhir-server-entry';
@@ -243,6 +244,7 @@ export class MainView extends Component {
       <div className={styles.container}>
         {hookView}
         <ContextView />
+        <FeedbackToast />
       </div>
     ) : (
       <div className={styles.container}>

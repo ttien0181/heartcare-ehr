@@ -24,6 +24,31 @@ const getQueryParam = (param) => {
   return parsedParams[param];
 };
 
+// Heartcare EHR: the id of the order being written, as createFhirResource gives it
+export const DRAFT_ORDER_IDS = ['request-123', 'order-123'];
+
+/**
+ * True when a suggestion takes the order being written out of the order: a delete action naming the draft
+ */
+export const removesDraftOrder = (suggestion) => Boolean(suggestion && suggestion.actions && suggestion.actions.some((a) => {
+  if (!a || a.type !== 'delete') {
+    return false;
+  }
+  const refs = [].concat(a.resourceId || [], a.resource && a.resource.id ? a.resource.id : []);
+  return refs.some((ref) => DRAFT_ORDER_IDS.includes(String(ref).split('/').pop()));
+}));
+
+/**
+ * The parts of the medication form a draft removal changes, kept so Undo can put them back
+ */
+export const draftSnapshot = (state) => ({
+  userInput: state.userInput,
+  filteredPrescribables: state.filteredPrescribables,
+  medListPhase: state.medListPhase,
+  options: state.options,
+  decisions: state.decisions,
+});
+
 // Construct the FHIR resource for MedicationRequest/Order from a chosen condition and/or medication
 export const createFhirResource = (fhirVersion, patientId, state, patientConditions) => {
   const isSTU3OrHigher = compareVersions(fhirVersion, '3.0.1') >= 0;
@@ -352,64 +377,35 @@ const medicationReducers = (state = initialState, action) => {
         };
       }
 
-      // Updates the dynamically built FHIR Medication Order resource with a suggestion the user takes from a response card
+      // Heartcare EHR: suggestions are a demo. The only one that changes the order takes the drug being ordered out
+      // of it (a delete of the draft MedicationRequest). The others (stop a drug the patient takes, order a test,
+      // prescribe another drug) are marked as accepted and sent as feedback, and the order stays as it is.
       case types.TAKE_SUGGESTION: {
-        if (action.suggestion && action.suggestion.actions) {
-          const { actions } = action.suggestion;
-          for (let i = 0; i < actions.length; i += 1) {
-            if (actions[i].type) {
-              if (!actions[i].description) {
-                console.error('Missing required "description" field in suggestion action', actions[i]);
-              }
-              if (actions[i].type === 'create' || actions[i].type === 'update') {
-                // Updating internal medication if new medication comes through suggestion
-                if (actions[i].resource && actions[i].resource.medicationCodeableConcept) {
-                  const newMedication = actions[i].resource.medicationCodeableConcept;
-                  if (newMedication.text && newMedication.coding && newMedication.coding[0] && newMedication.coding[0].code) {
-                    return {
-                      ...state,
-                      medListPhase: 'done',
-                      decisions: {
-                        ...state.decisions,
-                        prescribable: {
-                          name: newMedication.text,
-                          id: newMedication.coding[0].code,
-                        },
-                      },
-                    };
-                  }
-                  console.warn('Suggested resource does not have text and/or coding code in medicationCodeableConcept property', newMedication);
-                } else if (!actions[i].resource) {
-                  console.warn('Could not find an accompanying resource for the suggestion', actions[i]);
-                } else if (!actions[i].resource.medicationCodeableConcept) {
-                  console.warn('Suggested resource does not have a medicationCodeableConcept', actions[i].resource);
-                }
-              } else if (actions[i].type === 'delete') {
-                return {
-                  ...state,
-                  // Heartcare EHR: the drug left the order, so the medication field is emptied too
-                  userInput: '',
-                  filteredPrescribables: [],
-                  medListPhase: 'ingredient',
-                  options: {
-                    ingredient: [],
-                    components: [],
-                    prescribable: [],
-                  },
-                  decisions: {
-                    ingredient: null,
-                    components: null,
-                    prescribable: null,
-                  },
-                };
-              }
-            } else {
-              console.error('Missing required "type" field in suggestion action', actions[i]);
-              if (!actions[i].description) {
-                console.error('Missing required "description" field in suggestion action', actions[i]);
-              }
-            }
-          }
+        if (!removesDraftOrder(action.suggestion)) {
+          return state;
+        }
+        return {
+          ...state,
+          userInput: '',
+          filteredPrescribables: [],
+          medListPhase: 'ingredient',
+          options: {
+            ingredient: [],
+            components: [],
+            prescribable: [],
+          },
+          decisions: {
+            ingredient: null,
+            components: null,
+            prescribable: null,
+          },
+        };
+      }
+
+      // Undo of a suggestion that took the drug out of the order: put the order back as it was
+      case types.UNDO_CARD_FEEDBACK: {
+        if (action.pending && action.pending.restoreDraft) {
+          return { ...state, ...action.pending.restoreDraft };
         }
         return state;
       }

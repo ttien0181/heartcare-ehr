@@ -7,6 +7,8 @@ const initialState = {
   hiddenCards: {},
   // Heartcare EHR: url -> card uuid -> { outcome, reason }, for cards the user accepted or overrode
   cardOutcomes: {},
+  // Heartcare EHR: the one accept or dismiss whose feedback waits behind the Undo notice
+  pendingFeedback: null,
   // Map of url -> true while a CDS POST is in flight. Cleared on completion.
   pending: {},
 };
@@ -54,6 +56,45 @@ const serviceExchangeReducers = (state = initialState, action) => {
               [action.cardUUID]: { outcome: action.outcome, reason: action.reason || '' },
             },
           },
+        };
+      }
+
+      case types.QUEUE_CARD_FEEDBACK: {
+        const { item } = action;
+        if (!item || !item.serviceUrl || !item.cardUUID) {
+          break;
+        }
+        return {
+          ...state,
+          pendingFeedback: item,
+          cardOutcomes: {
+            ...state.cardOutcomes,
+            [item.serviceUrl]: {
+              ...((state.cardOutcomes || {})[item.serviceUrl] || {}),
+              [item.cardUUID]: { outcome: item.outcome, reason: item.reason || '' },
+            },
+          },
+        };
+      }
+
+      case types.CARD_FEEDBACK_SENT: {
+        if (state.pendingFeedback && state.pendingFeedback.id === action.id) {
+          return { ...state, pendingFeedback: null };
+        }
+        break;
+      }
+
+      case types.UNDO_CARD_FEEDBACK: {
+        const { pending } = action;
+        if (!pending) {
+          break;
+        }
+        const forService = { ...((state.cardOutcomes || {})[pending.serviceUrl] || {}) };
+        delete forService[pending.cardUUID];
+        return {
+          ...state,
+          pendingFeedback: null,
+          cardOutcomes: { ...state.cardOutcomes, [pending.serviceUrl]: forService },
         };
       }
 

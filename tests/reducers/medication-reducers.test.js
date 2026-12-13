@@ -259,80 +259,41 @@ describe('Medication Reducers', () => {
     });
   });
 
-  describe('TAKE_SUGGESTION', () => {
-    it('should handle the TAKE_SUGGESTION action for a "create" suggestion', () => {
-      state.fhirResource = {
-        medicationCodeableConcept: {
-          foo: 'foo',
-        },
-      };
-      let createSuggestion = {
-        actions: [
-          {
-            type: 'create',
-            description: 'test',
-            resource: {
-              medicationCodeableConcept: {
-                text: 'new drug',
-                coding: [
-                  {
-                    code: '999',
-                  },
-                ],
-              },
-            },
-          },
-        ],
-      };
-      const action = {
-        type: types.TAKE_SUGGESTION,
-        suggestion: createSuggestion,
-      };
-
-      const newState = Object.assign({}, state, {
-        ...state,
-        medListPhase: 'done',
-        decisions: {
-          ...state.decisions,
-          prescribable: {
-            name: 'new drug',
-            id: '999',
-          },
-        },
-      });
-      expect(reducer(state, action)).toEqual(newState);
+  describe('TAKE_SUGGESTION (Heartcare EHR: only a removal of the draft changes the order)', () => {
+    const chosen = () => Object.assign({}, state, {
+      medListPhase: 'done',
+      userInput: 'Ibuprofen 400 MG Oral Tablet',
+      decisions: { ...state.decisions, prescribable: { id: '197803', name: 'Ibuprofen 400 MG Oral Tablet' } },
     });
 
-    it('should handle the TAKE_SUGGESTION action for a "delete" suggestion', () => {
-      const suggestion = {
-        actions: [
-          {
-            type: 'delete',
-            description: 'test',
-          },
-        ],
-      };
-      const action = {
-        type: types.TAKE_SUGGESTION,
-        suggestion,
-      };
+    it('leaves the order as it is for a "create" or "update" suggestion', () => {
+      const before = chosen();
+      const createSuggestion = { actions: [{ type: 'create', description: 'test', resource: { medicationCodeableConcept: { text: 'new drug', coding: [{ code: '999' }] } } }] };
+      const stopCurrent = { actions: [{ type: 'update', description: 'stop', resource: { resourceType: 'MedicationRequest', id: 'hf-04-med-1', status: 'stopped', medicationCodeableConcept: { text: 'enalapril 5 mg', coding: [{ code: '3827' }] } } }] };
+      expect(reducer(before, { type: types.TAKE_SUGGESTION, suggestion: createSuggestion })).toBe(before);
+      expect(reducer(before, { type: types.TAKE_SUGGESTION, suggestion: stopCurrent })).toBe(before);
+    });
 
-      const newState = Object.assign({}, state, {
-        ...state,
-        medListPhase: 'ingredient',
-        options: {
-          ingredient: [],
-          components: [],
-          prescribable: [],
-        },
-        decisions: {
-          ingredient: null,
-          components: null,
-          prescribable: null,
-        },
-      });
+    it('takes the drug out of the order for a delete of the draft', () => {
+      const suggestion = { actions: [{ type: 'delete', description: 'remove', resourceId: ['MedicationRequest/request-123'] }] };
+      const next = reducer(chosen(), { type: types.TAKE_SUGGESTION, suggestion });
+      expect(next.decisions.prescribable).toBeNull();
+      expect(next.userInput).toBe('');
+    });
 
-      expect(reducer(state, action)).toEqual(newState);
+    it('ignores a delete of another resource', () => {
+      const before = chosen();
+      const suggestion = { actions: [{ type: 'delete', description: 'x', resourceId: ['MedicationRequest/hf-04-med-1'] }] };
+      expect(reducer(before, { type: types.TAKE_SUGGESTION, suggestion })).toBe(before);
+    });
+
+    it('puts the order back on Undo', () => {
+      const before = chosen();
+      const { draftSnapshot } = require('../../src/reducers/medication-reducers');
+      const removed = reducer(before, { type: types.TAKE_SUGGESTION, suggestion: { actions: [{ type: 'delete', description: 'remove', resourceId: ['MedicationRequest/request-123'] }] } });
+      const restored = reducer(removed, { type: types.UNDO_CARD_FEEDBACK, pending: { restoreDraft: draftSnapshot(before) } });
+      expect(restored.decisions.prescribable).toEqual(before.decisions.prescribable);
+      expect(restored.userInput).toBe(before.userInput);
     });
   });
 

@@ -71,6 +71,12 @@ export const CHECK_ORDER_BUTTON_PRESS = 'CHECK_ORDER_BUTTON_PRESS';
 export const ORDER_SIGNED = 'ORDER_SIGNED';
 export const RECORD_CARD_OUTCOME = 'RECORD_CARD_OUTCOME';
 
+// Heartcare EHR: feedback on a card waits 10 seconds behind an Undo notice before it is sent
+export const QUEUE_CARD_FEEDBACK = 'QUEUE_CARD_FEEDBACK';
+export const COMMIT_CARD_FEEDBACK = 'COMMIT_CARD_FEEDBACK';
+export const CARD_FEEDBACK_SENT = 'CARD_FEEDBACK_SENT';
+export const UNDO_CARD_FEEDBACK = 'UNDO_CARD_FEEDBACK';
+
 // Order Imaging
 export const APPLY_PAMA_RATING = 'APPLY_PAMA_RATING';
 export const UPDATE_STUDY = 'UPDATED_STUDY';

@@ -61,3 +61,22 @@ describe('Card List compact rows', () => {
     expect(screen.queryByRole('button', { name: /Dismiss with reason/ })).not.toBeInTheDocument();
   });
 });
+
+
+describe('Card List: dismiss waits behind Undo', () => {
+  const serviceUrl = 'https://cds.example/cds-services/y';
+  it('keeps the card, marked, and queues the feedback with the reason', () => {
+    const store = require('../../../src/store/store').default;
+    const cards = [{
+      uuid: 'w9', indicator: 'warning', summary: 'Warning nine', serviceUrl,
+      overrideReasons: [{ code: 'r1', display: 'Reason one', system: 'http://x' }],
+    }];
+    render(<CardList cardResponses={{ cards }} takeSuggestion={jest.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /Dismiss with reason/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Reason one' }));
+    const { pendingFeedback, cardOutcomes } = store.getState().serviceExchangeState;
+    expect(pendingFeedback.feedback.overrideReason.reason).toEqual({ code: 'r1', system: 'http://x' });
+    expect(pendingFeedback.message).toBe('Dismissed "Warning nine" (Reason one).');
+    expect(cardOutcomes[serviceUrl].w9.outcome).toBe('overridden');
+  });
+});

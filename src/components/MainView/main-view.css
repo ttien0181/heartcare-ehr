@@ -9,6 +9,11 @@
   padding-top: 70px;
 }
 
+/* Heartcare EHR: room under the page while the Undo notice shows at the bottom left */
+:global(body.feedback-notice-open) .container {
+  padding-bottom: 96px;
+}
+
 .pin {
   position: fixed;
   top: 0;

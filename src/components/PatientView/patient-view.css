@@ -44,6 +44,11 @@
   overflow-y: auto;
 }
 
+/* Room at the end of the card column while the Undo notice covers the bottom of the window */
+:global(body.feedback-notice-open) .cds-column {
+  padding-bottom: 96px;
+}
+
 /* On one column the cards sit between the banner and the chart boxes */
 .cds {
   margin: 0 0 20px;
