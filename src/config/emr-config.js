@@ -6,7 +6,7 @@
  * Variables), then rebuilt. Webpack writes the values into the bundle (see webpack.config.common.js).
  */
 export const DEFAULT_FHIR_SERVER = process.env.EMR_FHIR_SERVER
-  || 'https://heartcare-kho-du-lieu.onrender.com';
+  || 'https://heartcare-kho-du-lieu.vercel.app';
 
 export const DEFAULT_CDS_DISCOVERY_URL = process.env.EMR_CDS_DISCOVERY_URL
   || 'https://agent-cdss.onrender.com/cds-services';

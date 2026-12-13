@@ -8,7 +8,7 @@ The demo has three parts:
 | Part | What it is | Where |
 |---|---|---|
 | EMR | This app: patient chart, Rx View and cards | Vercel |
-| Kho dữ liệu | Read-only FHIR R4 server with synthetic heart failure patients | Render (`kho_du_lieu/` in ttien0181/agent_cdss) |
+| Kho dữ liệu | Read-only FHIR R4 server with synthetic heart failure patients | Vercel (`kho_du_lieu/` in ttien0181/agent_cdss) |
 | CDSS | Heartcare CDS Hooks service | Render (ttien0181/agent_cdss) |
 
 Changes from the upstream sandbox:
